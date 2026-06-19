@@ -20,7 +20,9 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - `src/lib/game/contracts.ts`: side contract definitions, unlock helpers, and replay constraint evaluation.
 - `src/lib/game/dispatch.ts`: deterministic local Daily Data Dispatch rotation.
 - `src/lib/game/districts.ts`: chapter-to-district metadata for the data-city map.
+- `src/lib/game/incidents.ts`: deterministic local Weekly Incident rotation and weekly completion checks.
 - `src/lib/game/levels.ts`: level registry and unlock helpers.
+- `src/lib/game/mastery.ts`: mastery track definitions and proficiency summaries derived from local progress.
 - `src/lib/game/progression.ts`: grade tiers, score breakdowns, reward previews, and badge derivation.
 - `src/lib/game/scoring.ts`: SQL, schema, index grading and scoring.
 - `src/lib/game/schema.ts`: ERD helpers, DDL generation, schema rubric support.
@@ -51,3 +53,4 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - PWA setup uses Serwist and a generated `public/sw.js`; the source is kept in `src/app/sw.ts`.
 - Mission rewards are recorded through idempotent local ledger events: first clear, best-score improvement, and badge-only unlock.
 - The district map is an exploration wrapper over the existing sequential curriculum; deep links to `/play/[levelId]` remain unchanged, and side contracts use `?contract=<id>`.
+- Mastery tracks and incident rotations are derived from local attempts, scores, and completed levels; they add retention goals without introducing accounts, remote clocks, or server persistence.
