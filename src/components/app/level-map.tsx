@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { CheckCircle2, Circle, LockKeyhole, Play } from "lucide-react";
+import {
+  Building2,
+  CheckCircle2,
+  Circle,
+  Factory,
+  LockKeyhole,
+  MapPinned,
+  Play,
+  Route,
+} from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { GradeTierBadge } from "@/components/app/score-breakdown";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +23,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { districts, getDistrictByChapter } from "@/lib/game/districts";
 import { chapters, levels } from "@/lib/game/levels";
 import { getGradeTier } from "@/lib/game/progression";
 import { cn } from "@/lib/utils";
@@ -30,35 +41,115 @@ export function LevelMap() {
 
   const unlocked = new Set(save.unlockedLevels);
   const completed = new Set(save.completedLevelIds);
+  const districtIcons = [MapPinned, Building2, Route, Factory];
 
   return (
     <AppShell>
       <section className="border-b border-border bg-card">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-          <Badge variant="outline">Sequential mastery path</Badge>
-          <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">Level Map</h1>
+          <Badge variant="outline">Data city explore map</Badge>
+          <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">District Map</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            Difficulty rises one concept at a time, then mixes old skills back in for
-            retrieval practice.
+            Explore database districts one concept at a time. Core routes stay sequential,
+            while each district now shows what it teaches, what is open, and what still
+            needs a better operator run.
           </p>
         </div>
       </section>
-      <section className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6">
+
+      <section className="mx-auto grid max-w-7xl gap-4 px-4 py-6 sm:px-6 lg:grid-cols-4">
+        {districts.map((district, index) => {
+          const DistrictIcon = districtIcons[index] ?? MapPinned;
+          const districtLevels = levels.filter(
+            (level) => level.chapter === district.chapter,
+          );
+          const completedCount = districtLevels.filter((level) =>
+            completed.has(level.id),
+          ).length;
+          const unlockedCount = districtLevels.filter(
+            (level) => unlocked.has(level.id) || completed.has(level.id),
+          ).length;
+          const progress = Math.round((completedCount / districtLevels.length) * 100);
+          const isOpen = unlockedCount > 0;
+
+          return (
+            <Card
+              key={district.chapter}
+              className={cn(!isOpen && "bg-muted/30")}
+              aria-label={`${district.name} district`}
+            >
+              <CardContent className="grid gap-4 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
+                    <DistrictIcon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <Badge variant={isOpen ? "secondary" : "outline"}>
+                    {isOpen ? `${unlockedCount} open` : "Locked"}
+                  </Badge>
+                </div>
+                <div>
+                  <div className="font-semibold">{district.name}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {district.concept}
+                  </div>
+                </div>
+                <Progress value={progress} aria-label={`${district.name} progress`} />
+                <div className="text-xs text-muted-foreground">
+                  {completedCount} of {districtLevels.length} contracts complete
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </section>
+
+      <section className="mx-auto grid max-w-7xl gap-6 px-4 pb-8 sm:px-6">
         {chapters.map((chapter) => {
           const chapterLevels = levels.filter((level) => level.chapter === chapter);
+          const district = getDistrictByChapter(chapter);
+          const completedCount = chapterLevels.filter((level) =>
+            completed.has(level.id),
+          ).length;
+          const districtProgress = Math.round(
+            (completedCount / chapterLevels.length) * 100,
+          );
           return (
             <div key={chapter} className="grid gap-3">
-              <div className="flex items-center justify-between gap-4">
-                <h2 className="text-lg font-semibold">{chapter}</h2>
-                <span className="text-sm text-muted-foreground">
-                  {chapterLevels.length} missions
-                </span>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">{chapter}</Badge>
+                      {district && <Badge variant="secondary">{district.concept}</Badge>}
+                    </div>
+                    <h2 className="mt-3 text-xl font-semibold">
+                      {district?.name ?? chapter}
+                    </h2>
+                    <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                      {district?.description ??
+                        "Complete contracts to unlock the next database concept."}
+                    </p>
+                  </div>
+                  <div className="min-w-48">
+                    <div className="mb-2 flex justify-between gap-3 text-sm">
+                      <span className="text-muted-foreground">District progress</span>
+                      <span className="font-medium">{districtProgress}%</span>
+                    </div>
+                    <Progress
+                      value={districtProgress}
+                      aria-label={`${district?.name ?? chapter} district progress`}
+                    />
+                  </div>
+                </div>
               </div>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {chapterLevels.map((level) => {
                   const isComplete = completed.has(level.id);
                   const isUnlocked = unlocked.has(level.id) || isComplete;
                   const bestScore = save.scores[level.id];
+                  const previousLevel = levels.find(
+                    (candidate) => candidate.order === level.order - 1,
+                  );
                   return (
                     <Card
                       key={level.id}
@@ -102,6 +193,15 @@ export function LevelMap() {
                         <CardDescription>{level.scenario}</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-4">
+                        {!isUnlocked && (
+                          <div className="rounded-md border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                            Unlock by completing{" "}
+                            <span className="font-medium text-foreground">
+                              {previousLevel?.title ?? "the previous contract"}
+                            </span>
+                            .
+                          </div>
+                        )}
                         <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/35 px-3 py-2 text-sm">
                           <span className="text-muted-foreground">Best run</span>
                           {bestScore === undefined ? (

@@ -18,6 +18,14 @@ test("first-run dashboard opens the current mission", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Catalog Scout" })).toBeVisible();
 });
 
+test("level map shows district exploration status", async ({ page }) => {
+  await page.goto("/levels");
+  await expect(page.getByRole("heading", { name: "District Map" })).toBeVisible();
+  await expect(page.getByText("Catalog Row").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Schema Yard" })).toBeVisible();
+  await expect(page.getByText(/Unlock by completing Catalog Scout/i)).toBeVisible();
+});
+
 test("complete the first three SQL levels with starter answers", async ({ page }) => {
   for (const levelId of ["level-001", "level-002", "level-003"]) {
     await page.goto(`/play/${levelId}`);
