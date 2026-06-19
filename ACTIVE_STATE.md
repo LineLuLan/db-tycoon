@@ -13,6 +13,9 @@
 - [x] Implement first gameplay UX slice: grade tiers, score breakdown, reward preview, dashboard trophy shelf, and best-run badges.
 - [x] Fix SQL worker lifecycle so submissions are not canceled by render callback churn.
 - [x] Add `run-local.bat` for direct Windows local development startup.
+- [x] Add persistent local progression economy: credits, reputation, insight shards, earned badges, and idempotent reward ledger.
+- [x] Surface Operator Wallet on dashboard and mission completion modal.
+- [x] Add first district explore map pass for Catalog Row, Schema Yard, Join Junction, and Index Industrial Park.
 
 ## Latest Session Notes
 
@@ -21,14 +24,17 @@
 - Serwist works with Next.js 16 when `next dev` and `next build` are run in explicit webpack mode. Package scripts enforce this.
 - UX/gameplay research recommends evolving the mission list into a local-first data operations city with district exploration, explainable multi-axis scoring, grade tiers, credits/reputation, trophy shelf, local daily/weekly challenges, and optional mastery/replay contracts.
 - Shipped the first roadmap slice in runtime UI: completion and feedback panels now show grade tier, score breakdown, reward preview, and badges; dashboard/level map surface best-run and trophy signals from local attempts.
+- Shipped meta-progression persistence: `recordAttempt` now writes reward ledger events only for first clears, best-score improvements, and badge unlocks, with duplicate event ids ignored.
+- The dashboard and completion modal now show the persistent Operator Wallet. E2E verifies that completing a mission persists nonzero wallet rewards.
+- The level map now presents chapter districts with progress, open/locked state, concept tags, and locked mission unlock copy while preserving existing play links.
 - Mission content expansion should use public practice archetypes and big-tech-style data operations cases as inspiration only; prompts, datasets, and answer keys must remain original.
 
 ## Validation Log
 
 - Passed: `corepack pnpm verify`
 - `verify` ran `typecheck`, `lint`, `test`, `build`, and `e2e`.
-- Vitest: 5 files, 16 tests passed.
-- Playwright: 16 tests passed across desktop Chromium and Pixel 7 viewport.
+- Vitest: 5 files, 19 tests passed.
+- Playwright: 20 tests passed across desktop Chromium and Pixel 7 viewport.
 - Build: Next.js 16.2.9 webpack build passed and generated the Serwist service worker.
 - `run-local.bat` was statically checked for existence and `corepack` availability; it intentionally was not launched during verification because it starts a long-running dev server.
 
@@ -38,8 +44,9 @@
 - Offline reload through a real service worker was not tested in dev because Serwist registration is disabled outside production; the offline fallback route and production service-worker build were verified.
 - `public/sql-wasm.wasm` is committed as the browser sql.js runtime asset.
 - Proposed game systems should avoid backend, auth, push notifications, punitive streaks, random rewards for core progress, and unlicensed assets during MVP scope.
-- Credits, reputation, insight shards, and badges are currently derived reward previews, not a persisted economy ledger.
+- The district map is still a first pass over existing core missions; optional side contracts, hidden nodes, daily dispatch, weekly incident, and mastery tracks are not implemented yet.
+- No external scenario content has been copied. Future scenario sourcing should remain original and cite/use public practice archetypes only as inspiration.
 
 ## Next Action
 
-Recommended next phase: implement the exploration layer from `docs/ux-gameplay-research-roadmap.md`: district map, optional side contracts, persistent local economy ledger, and mastery/replay contracts with original scenario content inspired by public SQL practice and real data operations patterns.
+Recommended next phase: add optional side contracts and mastery/replay constraints on top of the district map, then introduce deterministic Daily Data Dispatch using original scenario templates inspired by public SQL practice and real data operations patterns.

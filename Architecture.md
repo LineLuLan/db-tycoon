@@ -17,6 +17,7 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 ## Domain Modules
 
 - `src/lib/game/types.ts`: public game interfaces.
+- `src/lib/game/districts.ts`: chapter-to-district metadata for the data-city map.
 - `src/lib/game/levels.ts`: level registry and unlock helpers.
 - `src/lib/game/progression.ts`: grade tiers, score breakdowns, reward previews, and badge derivation.
 - `src/lib/game/scoring.ts`: SQL, schema, index grading and scoring.
@@ -34,7 +35,8 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 
 - `Level`: chapter, difficulty, objectives, brief, starter schema, seed SQL, tasks, hints, scoring.
 - `Task`: `schema`, `sql`, or `index`, with validation checks and feedback.
-- `GameSave`: local profile id, unlocked levels, scores, attempts, current workspace, and settings.
+- `PlayerProgression`: credits, reputation, insight shards, earned badges, and idempotent reward ledger entries.
+- `GameSave`: local profile id, unlocked levels, scores, progression, attempts, current workspace, and settings.
 - IndexedDB stores: `progress`, `attempts`, `settings`, `snapshots`.
 
 ## Design Decisions
@@ -44,4 +46,5 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - Schema grading uses rubrics and partial credit instead of exact SQL text matching.
 - React Flow is used for ERD interaction, while the schema source of truth remains a serializable `SchemaModel`.
 - PWA setup uses Serwist and a generated `public/sw.js`; the source is kept in `src/app/sw.ts`.
-- Grade tiers, rewards, and trophy badges are currently derived from local attempts and best scores; no persistent currency ledger exists yet.
+- Mission rewards are recorded through idempotent local ledger events: first clear, best-score improvement, and badge-only unlock.
+- The district map is an exploration wrapper over the existing sequential curriculum; deep links to `/play/[levelId]` remain unchanged.
