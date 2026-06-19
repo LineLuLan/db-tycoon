@@ -26,6 +26,7 @@ import {
 import {
   describeSideContractConstraints,
   evaluateSideContract,
+  getSideContractById,
   type SideContract,
 } from "@/lib/game/contracts";
 import { getNextLevel } from "@/lib/game/levels";
@@ -41,13 +42,7 @@ import type {
 } from "@/lib/game/types";
 import { useGameStore } from "@/lib/state/use-game-store";
 
-export function PlayClient({
-  level,
-  sideContract,
-}: {
-  level: Level;
-  sideContract?: SideContract;
-}) {
+export function PlayClient({ level }: { level: Level }) {
   const { save, hydrated, hydrate, recordAttempt, updateWorkspace } = useGameStore();
   const [activeTaskIndex, setActiveTaskIndex] = useState(0);
   const [sqlText, setSqlText] = useState(level.starterSql);
@@ -56,17 +51,27 @@ export function PlayClient({
   );
   const [feedback, setFeedback] = useState<GradeResult>();
   const [hintsUsed, setHintsUsed] = useState(0);
+  const [contractId, setContractId] = useState<string>();
   const [runContext, setRunContext] = useState<MissionRewardContext>();
   const [completeOpen, setCompleteOpen] = useState(false);
   const restoredWorkspaceRef = useRef<string | null>(null);
   const task = level.tasks[activeTaskIndex];
   const nextLevel = getNextLevel(level.id);
+  const sideContract = useMemo<SideContract | undefined>(() => {
+    const contract = getSideContractById(contractId);
+    return contract?.baseLevelId === level.id ? contract : undefined;
+  }, [contractId, level.id]);
 
   useEffect(() => {
     if (!hydrated) {
       void hydrate();
     }
   }, [hydrate, hydrated]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setContractId(params.get("contract") ?? undefined);
+  }, []);
 
   useEffect(() => {
     const workspace = save.currentWorkspace;
