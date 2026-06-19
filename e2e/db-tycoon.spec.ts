@@ -88,6 +88,8 @@ test("persists mission wallet rewards on the dashboard", async ({ page }) => {
 test("complete an index mission with starter SQL", async ({ page }) => {
   await page.goto("/play/level-014");
   await submitReadyMission(page);
+  await expect(page.getByText("Access Path", { exact: true })).toBeVisible();
+  await expect(page.getByText("Indexed route secured")).toBeVisible();
 });
 
 test("offline fallback route renders", async ({ page }) => {

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { sql } from "@codemirror/lang-sql";
-import { Loader2, Play, Send } from "lucide-react";
+import { Activity, Gauge, HardDrive, Loader2, Play, Search, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,6 +12,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { buildQueryPlanSummary, type QueryPlanStage } from "@/lib/game/query-plan";
 import type { SqlRunResult } from "@/lib/game/types";
 
 interface SqlConsoleProps {
@@ -171,16 +173,118 @@ function ResultTable({ result }: { result?: SqlRunResult }) {
           </tbody>
         </table>
       </div>
-      {result.plan.length > 0 && (
-        <div className="rounded-md border border-border bg-muted/60 p-3 text-xs text-muted-foreground">
-          <div className="mb-1 font-medium text-foreground">Query Plan</div>
-          {result.plan.map((line) => (
-            <div key={line} className="font-mono">
-              {line}
-            </div>
-          ))}
-        </div>
-      )}
+      <QueryPlanVisualizer plan={result.plan} />
     </div>
   );
+}
+
+function QueryPlanVisualizer({ plan }: { plan: string[] }) {
+  if (plan.length === 0) {
+    return (
+      <div className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+        Query plan appears after the final SELECT runs.
+      </div>
+    );
+  }
+
+  const summary = buildQueryPlanSummary(plan);
+
+  return (
+    <div className="rounded-md border border-border bg-muted/45 p-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
+            Access Path
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{summary.headline}</p>
+        </div>
+        <Badge variant={getPlanHealthBadgeVariant(summary.health)}>
+          {summary.health}
+        </Badge>
+      </div>
+
+      <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+        <PlanMetric label="Indexed" value={summary.indexedStages} />
+        <PlanMetric label="Scans" value={summary.fullScans} />
+        <PlanMetric label="Temp sort" value={summary.tempSorts} />
+      </div>
+
+      <div className="mt-3 grid gap-2">
+        {summary.stages.map((stage, index) => (
+          <PlanStageRow key={stage.id} stage={stage} index={index} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PlanMetric({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-md border border-border bg-background px-2 py-2">
+      <div className="font-mono text-sm font-semibold">{value}</div>
+      <div className="mt-0.5 text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+function PlanStageRow({ stage, index }: { stage: QueryPlanStage; index: number }) {
+  const Icon =
+    stage.impact === "fast" ? Search : stage.impact === "costly" ? HardDrive : Gauge;
+
+  return (
+    <div className="rounded-md border border-border bg-background p-3 text-xs">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <div className="font-medium">
+              {index + 1}. {stage.label}
+            </div>
+            <div className="mt-1 leading-5 text-muted-foreground">{stage.detail}</div>
+          </div>
+        </div>
+        <Badge variant={getPlanImpactBadgeVariant(stage.impact)}>{stage.impact}</Badge>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2 text-muted-foreground">
+        {stage.tableName && (
+          <span className="rounded-md border border-border px-2 py-1">
+            table: {stage.tableName}
+          </span>
+        )}
+        {stage.indexName && (
+          <span className="rounded-md border border-border px-2 py-1">
+            index: {stage.indexName}
+          </span>
+        )}
+      </div>
+      <div className="mt-2 overflow-x-auto rounded-md bg-muted/55 px-2 py-1 font-mono text-[0.6875rem] leading-5 text-muted-foreground">
+        {stage.raw}
+      </div>
+    </div>
+  );
+}
+
+function getPlanHealthBadgeVariant(
+  health: ReturnType<typeof buildQueryPlanSummary>["health"],
+) {
+  if (health === "optimized") {
+    return "success";
+  }
+  if (health === "needs-index") {
+    return "warning";
+  }
+  return "secondary";
+}
+
+function getPlanImpactBadgeVariant(impact: QueryPlanStage["impact"]) {
+  if (impact === "fast") {
+    return "success";
+  }
+  if (impact === "costly") {
+    return "warning";
+  }
+  return "secondary";
 }
