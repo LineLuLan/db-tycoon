@@ -7,23 +7,44 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, X } from "lucide-react"
 import { AppShell } from "@/components/app/app-shell";
 import { MetricsHud } from "@/components/app/metrics-hud";
 import { SchemaDesigner } from "@/components/app/schema-designer";
+import {
+  GradeTierBadge,
+  MissionRewards,
+  ScoreBreakdown,
+} from "@/components/app/score-breakdown";
 import { SqlConsole } from "@/components/app/sql-console";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { getNextLevel } from "@/lib/game/levels";
+import { getGradeTier, type MissionRewardContext } from "@/lib/game/progression";
 import { cloneSchema, gradeSchemaTask } from "@/lib/game/schema";
 import { gradeIndexTask, gradeSqlTask } from "@/lib/game/scoring";
-import type { GameTask, GradeResult, Level, SchemaModel, SqlRunResult } from "@/lib/game/types";
+import type {
+  GameTask,
+  GradeResult,
+  Level,
+  SchemaModel,
+  SqlRunResult,
+} from "@/lib/game/types";
 import { useGameStore } from "@/lib/state/use-game-store";
 
 export function PlayClient({ level }: { level: Level }) {
   const { save, hydrated, hydrate, recordAttempt, updateWorkspace } = useGameStore();
   const [activeTaskIndex, setActiveTaskIndex] = useState(0);
   const [sqlText, setSqlText] = useState(level.starterSql);
-  const [schema, setSchema] = useState<SchemaModel>(() => cloneSchema(level.starterSchema));
+  const [schema, setSchema] = useState<SchemaModel>(() =>
+    cloneSchema(level.starterSchema),
+  );
   const [feedback, setFeedback] = useState<GradeResult>();
   const [hintsUsed, setHintsUsed] = useState(0);
+  const [runContext, setRunContext] = useState<MissionRewardContext>();
   const [completeOpen, setCompleteOpen] = useState(false);
   const restoredWorkspaceRef = useRef<string | null>(null);
   const task = level.tasks[activeTaskIndex];
@@ -59,31 +80,51 @@ export function PlayClient({ level }: { level: Level }) {
     return () => window.clearTimeout(timeout);
   }, [level.id, schema, sqlText, updateWorkspace]);
 
-  const finalizeTask = useCallback(async (taskToFinalize: GameTask, grade: GradeResult, elapsedMs: number) => {
-    const isLastTask = activeTaskIndex === level.tasks.length - 1;
-    await recordAttempt(
-      {
-        levelId: level.id,
-        taskId: taskToFinalize.id,
-        kind: taskToFinalize.kind,
-        passed: grade.passed,
-        score: grade.score,
-        feedback: grade.feedback,
+  const finalizeTask = useCallback(
+    async (taskToFinalize: GameTask, grade: GradeResult, elapsedMs: number) => {
+      const isLastTask = activeTaskIndex === level.tasks.length - 1;
+      const context: MissionRewardContext = {
         hintsUsed,
         elapsedMs,
-      },
-      { completeLevel: grade.passed && isLastTask },
-    );
+        isFirstCompletion:
+          grade.passed && isLastTask && !save.completedLevelIds.includes(level.id),
+        previousBestScore: save.scores[level.id],
+      };
+      setRunContext(context);
 
-    if (!grade.passed) {
-      return;
-    }
-    if (isLastTask) {
-      setCompleteOpen(true);
-      return;
-    }
-    setActiveTaskIndex((index) => index + 1);
-  }, [activeTaskIndex, hintsUsed, level.id, level.tasks.length, recordAttempt]);
+      await recordAttempt(
+        {
+          levelId: level.id,
+          taskId: taskToFinalize.id,
+          kind: taskToFinalize.kind,
+          passed: grade.passed,
+          score: grade.score,
+          feedback: grade.feedback,
+          hintsUsed,
+          elapsedMs,
+        },
+        { completeLevel: grade.passed && isLastTask },
+      );
+
+      if (!grade.passed) {
+        return;
+      }
+      if (isLastTask) {
+        setCompleteOpen(true);
+        return;
+      }
+      setActiveTaskIndex((index) => index + 1);
+    },
+    [
+      activeTaskIndex,
+      hintsUsed,
+      level.id,
+      level.tasks.length,
+      recordAttempt,
+      save.completedLevelIds,
+      save.scores,
+    ],
+  );
 
   const handleSqlSubmit = useCallback(
     async (result: SqlRunResult, elapsedMs: number) => {
@@ -113,7 +154,10 @@ export function PlayClient({ level }: { level: Level }) {
     await finalizeTask(task, grade, elapsedMs);
   }
 
-  const visibleHints = useMemo(() => level.hints.slice(0, hintsUsed), [hintsUsed, level.hints]);
+  const visibleHints = useMemo(
+    () => level.hints.slice(0, hintsUsed),
+    [hintsUsed, level.hints],
+  );
   const completed = save.completedLevelIds.includes(level.id);
 
   return (
@@ -132,7 +176,9 @@ export function PlayClient({ level }: { level: Level }) {
               <Badge variant="outline">{level.difficulty}</Badge>
             </div>
             <h1 className="text-2xl font-semibold sm:text-3xl">{level.title}</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{level.brief}</p>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+              {level.brief}
+            </p>
           </div>
           <Card>
             <CardHeader className="pb-3">
@@ -149,7 +195,9 @@ export function PlayClient({ level }: { level: Level }) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setHintsUsed((count) => Math.min(level.hints.length, count + 1))}
+                  onClick={() =>
+                    setHintsUsed((count) => Math.min(level.hints.length, count + 1))
+                  }
                   disabled={hintsUsed >= level.hints.length}
                 >
                   <Lightbulb className="h-4 w-4" aria-hidden="true" />
@@ -171,7 +219,11 @@ export function PlayClient({ level }: { level: Level }) {
         <MetricsHud grade={feedback} />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
           <div className="grid gap-4">
-            <SchemaDesigner schema={schema} starterSchema={level.starterSchema} onChange={setSchema} />
+            <SchemaDesigner
+              schema={schema}
+              starterSchema={level.starterSchema}
+              onChange={setSchema}
+            />
           </div>
           <div className="grid content-start gap-4">
             <SqlConsole
@@ -180,7 +232,11 @@ export function PlayClient({ level }: { level: Level }) {
               onChange={setSqlText}
               onSubmit={handleSqlSubmit}
             />
-            <FeedbackPanel feedback={feedback} hints={visibleHints} />
+            <FeedbackPanel
+              feedback={feedback}
+              hints={visibleHints}
+              runContext={runContext}
+            />
           </div>
         </div>
       </section>
@@ -188,20 +244,49 @@ export function PlayClient({ level }: { level: Level }) {
       <Dialog.Root open={completeOpen} onOpenChange={setCompleteOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 grid w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-border bg-card p-5 shadow-lg">
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border border-border bg-card p-5 shadow-lg">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <Dialog.Title className="text-lg font-semibold">Mission Complete</Dialog.Title>
+                <Dialog.Title className="text-lg font-semibold">
+                  Mission Complete
+                </Dialog.Title>
                 <Dialog.Description className="mt-1 text-sm text-muted-foreground">
-                  Score {feedback?.score ?? 0}. Progress has been saved locally.
+                  Contract rewards and progress have been saved locally.
                 </Dialog.Description>
               </div>
               <Dialog.Close asChild>
-                <Button type="button" size="icon" variant="ghost" aria-label="Close completion modal">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Close completion modal"
+                >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </Dialog.Close>
             </div>
+            {feedback && runContext && (
+              <div className="grid gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-muted/35 p-3">
+                  <div>
+                    <div className="text-sm font-medium">Final Score</div>
+                    <div className="text-xs text-muted-foreground">
+                      Best score is preserved for replay optimization.
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <GradeTierBadge
+                      tier={getGradeTier(feedback.score, feedback.passed)}
+                    />
+                    <span className="font-mono text-2xl font-semibold">
+                      {feedback.score}
+                    </span>
+                  </div>
+                </div>
+                <ScoreBreakdown grade={feedback} context={runContext} />
+                <MissionRewards grade={feedback} context={runContext} />
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline">
                 <Link href="/levels">Level Map</Link>
@@ -221,7 +306,15 @@ export function PlayClient({ level }: { level: Level }) {
   );
 }
 
-function FeedbackPanel({ feedback, hints }: { feedback?: GradeResult; hints: string[] }) {
+function FeedbackPanel({
+  feedback,
+  hints,
+  runContext,
+}: {
+  feedback?: GradeResult;
+  hints: string[];
+  runContext?: MissionRewardContext;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -230,19 +323,31 @@ function FeedbackPanel({ feedback, hints }: { feedback?: GradeResult; hints: str
       </CardHeader>
       <CardContent className="grid gap-4">
         {feedback ? (
-          <div
-            className={`rounded-md border p-3 text-sm ${
-              feedback.passed
-                ? "border-emerald-500/40 bg-emerald-500/10"
-                : "border-amber-500/40 bg-amber-500/10"
-            }`}
-          >
-            <div className="font-medium">{feedback.feedback}</div>
-            <ul className="mt-2 grid gap-1 text-muted-foreground">
-              {feedback.details.map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
+          <div className="grid gap-4">
+            <div
+              className={`rounded-md border p-3 text-sm ${
+                feedback.passed
+                  ? "border-emerald-500/40 bg-emerald-500/10"
+                  : "border-amber-500/40 bg-amber-500/10"
+              }`}
+              role={feedback.passed ? "status" : "alert"}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-medium">{feedback.feedback}</div>
+                <GradeTierBadge tier={getGradeTier(feedback.score, feedback.passed)} />
+              </div>
+              <ul className="mt-2 grid gap-1 text-muted-foreground">
+                {feedback.details.map((detail) => (
+                  <li key={detail}>{detail}</li>
+                ))}
+              </ul>
+            </div>
+            {runContext && (
+              <>
+                <ScoreBreakdown grade={feedback} context={runContext} />
+                <MissionRewards grade={feedback} context={runContext} />
+              </>
+            )}
           </div>
         ) : (
           <div className="rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground">
@@ -252,7 +357,9 @@ function FeedbackPanel({ feedback, hints }: { feedback?: GradeResult; hints: str
         <div>
           <div className="mb-2 text-sm font-medium">Hints</div>
           {hints.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Hints are hidden until requested.</p>
+            <p className="text-sm text-muted-foreground">
+              Hints are hidden until requested.
+            </p>
           ) : (
             <ol className="grid gap-2 text-sm text-muted-foreground">
               {hints.map((hint, index) => (
