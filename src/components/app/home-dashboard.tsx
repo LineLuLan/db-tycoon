@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import {
   ArrowRight,
   Award,
+  CalendarDays,
   CheckCircle2,
   Database,
   Gauge,
@@ -25,6 +26,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import {
+  describeSideContractConstraints,
+  isSideContractUnlocked,
+} from "@/lib/game/contracts";
+import { getDailyDispatch, isDailyDispatchComplete } from "@/lib/game/dispatch";
 import { chapters, getRecommendedLevel, levels } from "@/lib/game/levels";
 import { getGradeTier } from "@/lib/game/progression";
 import { useGameStore } from "@/lib/state/use-game-store";
@@ -41,6 +47,15 @@ export function HomeDashboard() {
   const completed = save.completedLevelIds.length;
   const progress = Math.round((completed / levels.length) * 100);
   const recommended = getRecommendedLevel(save.completedLevelIds);
+  const dailyDispatch = getDailyDispatch();
+  const dailyUnlocked = isSideContractUnlocked(
+    dailyDispatch.contract,
+    save.completedLevelIds,
+  );
+  const dailyComplete = isDailyDispatchComplete({
+    attempts: save.attempts,
+    dispatch: dailyDispatch,
+  });
   const recentAttempts = save.attempts.slice(-4).reverse();
   const bestScores = Object.values(save.scores);
   const bestScore = bestScores.length === 0 ? 0 : Math.max(...bestScores);
@@ -175,6 +190,51 @@ export function HomeDashboard() {
           })}
         </div>
         <div className="grid content-start gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-primary" aria-hidden="true" />
+                Daily Data Dispatch
+              </CardTitle>
+              <CardDescription>{dailyDispatch.dateKey}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="font-medium">{dailyDispatch.contract.title}</div>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    {dailyDispatch.contract.brief}
+                  </p>
+                </div>
+                <Badge
+                  variant={
+                    dailyComplete ? "success" : dailyUnlocked ? "secondary" : "outline"
+                  }
+                >
+                  {dailyComplete ? "Done" : dailyUnlocked ? "Open" : "Locked"}
+                </Badge>
+              </div>
+              <div className="rounded-md border border-border bg-muted/35 p-3 text-xs leading-5 text-muted-foreground">
+                {describeSideContractConstraints(dailyDispatch.contract)}
+              </div>
+              <Button asChild variant={dailyComplete ? "outline" : "default"}>
+                <Link
+                  href={
+                    dailyUnlocked
+                      ? `/play/${dailyDispatch.contract.baseLevelId}?contract=${dailyDispatch.contract.id}`
+                      : `/play/${dailyDispatch.contract.baseLevelId}`
+                  }
+                >
+                  {dailyComplete
+                    ? "Replay Dispatch"
+                    : dailyUnlocked
+                      ? "Start Dispatch"
+                      : "Open Base Mission"}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
           <Card>
             <CardHeader>
               <CardTitle>Operator Wallet</CardTitle>
