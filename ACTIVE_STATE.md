@@ -16,6 +16,8 @@
 - [x] Add persistent local progression economy: credits, reputation, insight shards, earned badges, and idempotent reward ledger.
 - [x] Surface Operator Wallet on dashboard and mission completion modal.
 - [x] Add first district explore map pass for Catalog Row, Schema Yard, Join Junction, and Index Industrial Park.
+- [x] Add optional side contracts with mastery constraints and contract attempt tracking.
+- [x] Add deterministic local Daily Data Dispatch on the dashboard.
 
 ## Latest Session Notes
 
@@ -27,15 +29,17 @@
 - Shipped meta-progression persistence: `recordAttempt` now writes reward ledger events only for first clears, best-score improvements, and badge unlocks, with duplicate event ids ignored.
 - The dashboard and completion modal now show the persistent Operator Wallet. E2E verifies that completing a mission persists nonzero wallet rewards.
 - The level map now presents chapter districts with progress, open/locked state, concept tags, and locked mission unlock copy while preserving existing play links.
+- Side contracts now enforce real replay constraints through `src/lib/game/contracts.ts`; `/play/[levelId]?contract=<id>` reads the contract id after hydration to keep mission pages SSG.
+- Daily Data Dispatch now rotates deterministically by local date through `src/lib/game/dispatch.ts`, with no backend, account, streak penalty, or external clock dependency beyond local date.
 - Mission content expansion should use public practice archetypes and big-tech-style data operations cases as inspiration only; prompts, datasets, and answer keys must remain original.
 
 ## Validation Log
 
 - Passed: `corepack pnpm verify`
 - `verify` ran `typecheck`, `lint`, `test`, `build`, and `e2e`.
-- Vitest: 5 files, 19 tests passed.
-- Playwright: 20 tests passed across desktop Chromium and Pixel 7 viewport.
-- Build: Next.js 16.2.9 webpack build passed and generated the Serwist service worker.
+- Vitest: 7 files, 28 tests passed.
+- Playwright: 22 tests passed across desktop Chromium and Pixel 7 viewport.
+- Build: Next.js 16.2.9 webpack build passed, generated the Serwist service worker, and kept `/play/[levelId]` as SSG.
 - `run-local.bat` was statically checked for existence and `corepack` availability; it intentionally was not launched during verification because it starts a long-running dev server.
 
 ## Risks
@@ -44,9 +48,9 @@
 - Offline reload through a real service worker was not tested in dev because Serwist registration is disabled outside production; the offline fallback route and production service-worker build were verified.
 - `public/sql-wasm.wasm` is committed as the browser sql.js runtime asset.
 - Proposed game systems should avoid backend, auth, push notifications, punitive streaks, random rewards for core progress, and unlicensed assets during MVP scope.
-- The district map is still a first pass over existing core missions; optional side contracts, hidden nodes, daily dispatch, weekly incident, and mastery tracks are not implemented yet.
+- The district map is still a first pass over existing core missions; hidden nodes, weekly incident, mastery tracks, generated challenge variants, office upgrades, and query-plan visualization are not implemented yet.
 - No external scenario content has been copied. Future scenario sourcing should remain original and cite/use public practice archetypes only as inspiration.
 
 ## Next Action
 
-Recommended next phase: add optional side contracts and mastery/replay constraints on top of the district map, then introduce deterministic Daily Data Dispatch using original scenario templates inspired by public SQL practice and real data operations patterns.
+Recommended next phase: add mastery tracks and a weekly incident contract layer, then expand original scenario templates inspired by public SQL practice and real data operations patterns.

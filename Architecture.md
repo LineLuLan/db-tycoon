@@ -17,6 +17,8 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 ## Domain Modules
 
 - `src/lib/game/types.ts`: public game interfaces.
+- `src/lib/game/contracts.ts`: side contract definitions, unlock helpers, and replay constraint evaluation.
+- `src/lib/game/dispatch.ts`: deterministic local Daily Data Dispatch rotation.
 - `src/lib/game/districts.ts`: chapter-to-district metadata for the data-city map.
 - `src/lib/game/levels.ts`: level registry and unlock helpers.
 - `src/lib/game/progression.ts`: grade tiers, score breakdowns, reward previews, and badge derivation.
@@ -42,9 +44,10 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 ## Design Decisions
 
 - SQL grading uses result-set comparison and semantic checks, not raw timing.
+- Side contract mode is selected from the browser query string after hydration so `/play/[levelId]` remains statically generated for PWA readiness.
 - Index grading combines required index patterns with SQLite `EXPLAIN QUERY PLAN` feedback.
 - Schema grading uses rubrics and partial credit instead of exact SQL text matching.
 - React Flow is used for ERD interaction, while the schema source of truth remains a serializable `SchemaModel`.
 - PWA setup uses Serwist and a generated `public/sw.js`; the source is kept in `src/app/sw.ts`.
 - Mission rewards are recorded through idempotent local ledger events: first clear, best-score improvement, and badge-only unlock.
-- The district map is an exploration wrapper over the existing sequential curriculum; deep links to `/play/[levelId]` remain unchanged.
+- The district map is an exploration wrapper over the existing sequential curriculum; deep links to `/play/[levelId]` remain unchanged, and side contracts use `?contract=<id>`.
