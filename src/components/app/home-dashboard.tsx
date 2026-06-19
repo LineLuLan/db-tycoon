@@ -14,7 +14,7 @@ import {
   TimerReset,
 } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
-import { GradeTierBadge } from "@/components/app/score-breakdown";
+import { GradeTierBadge, ProgressionWallet } from "@/components/app/score-breakdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -175,6 +175,19 @@ export function HomeDashboard() {
           })}
         </div>
         <div className="grid content-start gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Operator Wallet</CardTitle>
+              <CardDescription>Saved on this device</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ProgressionWallet
+                progression={save.progression}
+                title="Local Economy"
+                description="Earned from first clears, best-score gains, and badge runs"
+              />
+            </CardContent>
+          </Card>
           <TrophyShelf scores={save.scores} attempts={save.attempts} />
           <Card>
             <CardHeader>

@@ -42,6 +42,17 @@ test("complete an early schema mission", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("Mission Complete");
 });
 
+test("persists mission wallet rewards on the dashboard", async ({ page }) => {
+  await page.goto("/play/level-001");
+  await submitReadyMission(page);
+
+  await page.goto("/");
+  await expect(page.getByRole("group", { name: /Credits: (?!0\b)\d+/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Reputation: (?!0\b)\d+/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Insight: (?!0\b)\d+/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Badges: (?!0\b)\d+/ })).toBeVisible();
+});
+
 test("complete an index mission with starter SQL", async ({ page }) => {
   await page.goto("/play/level-014");
   await submitReadyMission(page);

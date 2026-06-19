@@ -10,6 +10,7 @@ import { SchemaDesigner } from "@/components/app/schema-designer";
 import {
   GradeTierBadge,
   MissionRewards,
+  ProgressionWallet,
   ScoreBreakdown,
 } from "@/components/app/score-breakdown";
 import { SqlConsole } from "@/components/app/sql-console";
@@ -288,7 +289,11 @@ export function PlayClient({ level }: { level: Level }) {
                   </div>
                 </div>
                 <ScoreBreakdown grade={feedback} context={runContext} />
-                <MissionRewards grade={feedback} context={runContext} />
+                <MissionRewards grade={feedback} context={runContext} mode="earned" />
+                <ProgressionWallet
+                  progression={save.progression}
+                  description="Wallet totals after this contract"
+                />
               </div>
             )}
             <div className="flex flex-wrap gap-2">

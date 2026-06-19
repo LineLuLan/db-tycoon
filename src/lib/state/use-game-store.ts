@@ -72,15 +72,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
         completeLevel && !current.completedLevelIds.includes(attempt.levelId),
       previousBestScore: current.scores[attempt.levelId],
     };
-    const rewardEntry = options?.grade
-      ? createProgressionLedgerEntry({
-          levelId: attempt.levelId,
-          attemptId: attempt.id,
-          grade: options.grade,
-          context: rewardContext,
-          createdAt: attempt.createdAt,
-        })
-      : undefined;
+    const canEarnRewards =
+      completeLevel || current.completedLevelIds.includes(attempt.levelId);
+    const rewardEntry =
+      options?.grade && canEarnRewards
+        ? createProgressionLedgerEntry({
+            levelId: attempt.levelId,
+            attemptId: attempt.id,
+            grade: options.grade,
+            context: rewardContext,
+            createdAt: attempt.createdAt,
+          })
+        : undefined;
     const progression = applyProgressionLedgerEntry(current.progression, rewardEntry);
     const nextSave: GameSave = {
       ...current,
