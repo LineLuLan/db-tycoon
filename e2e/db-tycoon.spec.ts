@@ -17,6 +17,7 @@ test("first-run dashboard opens the current mission", async ({ page }) => {
   await expect(page.getByText("Mastery Tracks")).toBeVisible();
   await expect(page.getByText("Daily Data Dispatch")).toBeVisible();
   await expect(page.getByText("Weekly Incident")).toBeVisible();
+  await expect(page.getByText("Office Upgrades")).toBeVisible();
   await page.getByRole("link", { name: /continue mission/i }).click();
   await expect(page.getByRole("heading", { name: "Catalog Scout" })).toBeVisible();
 });
@@ -73,6 +74,9 @@ test("persists mission wallet rewards on the dashboard", async ({ page }) => {
   await expect(page.getByRole("group", { name: /Reputation: (?!0\b)\d+/ })).toBeVisible();
   await expect(page.getByRole("group", { name: /Insight: (?!0\b)\d+/ })).toBeVisible();
   await expect(page.getByRole("group", { name: /Badges: (?!0\b)\d+/ })).toBeVisible();
+  await page.getByRole("button", { name: "Install Query Wall" }).click();
+  await expect(page.getByText("1 of 3 installed from local rewards")).toBeVisible();
+  await expect(page.getByText("Owned").first()).toBeVisible();
 });
 
 test("complete an index mission with starter SQL", async ({ page }) => {

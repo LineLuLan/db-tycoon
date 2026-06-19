@@ -5,10 +5,13 @@ import { useEffect } from "react";
 import {
   ArrowRight,
   Award,
+  Building2,
   CalendarDays,
   CheckCircle2,
+  Coins,
   Database,
   Gauge,
+  Gem,
   Medal,
   Network,
   Route,
@@ -40,11 +43,12 @@ import {
 } from "@/lib/game/incidents";
 import { chapters, getRecommendedLevel, levels } from "@/lib/game/levels";
 import { buildMasteryTracks, type MasteryTrackSummary } from "@/lib/game/mastery";
+import { buildOfficeUpgrades, type OfficeUpgradeView } from "@/lib/game/office";
 import { getGradeTier } from "@/lib/game/progression";
 import { useGameStore } from "@/lib/state/use-game-store";
 
 export function HomeDashboard() {
-  const { save, hydrated, hydrate } = useGameStore();
+  const { save, hydrated, hydrate, purchaseUpgrade } = useGameStore();
 
   useEffect(() => {
     if (!hydrated) {
@@ -60,6 +64,11 @@ export function HomeDashboard() {
     scores: save.scores,
     attempts: save.attempts,
     unlockedLevelIds: save.unlockedLevels,
+  });
+  const officeUpgrades = buildOfficeUpgrades({
+    progression: save.progression,
+    completedLevelCount: save.completedLevelIds.length,
+    purchasedUpgradeIds: save.purchasedOfficeUpgradeIds,
   });
   const dailyDispatch = getDailyDispatch();
   const dailyUnlocked = isSideContractUnlocked(
@@ -330,6 +339,10 @@ export function HomeDashboard() {
               />
             </CardContent>
           </Card>
+          <OfficeUpgrades
+            upgrades={officeUpgrades}
+            onPurchase={(upgradeId) => void purchaseUpgrade(upgradeId)}
+          />
           <TrophyShelf scores={save.scores} attempts={save.attempts} />
           <Card>
             <CardHeader>
@@ -370,6 +383,113 @@ export function HomeDashboard() {
       </section>
     </AppShell>
   );
+}
+
+function OfficeUpgrades({
+  upgrades,
+  onPurchase,
+}: {
+  upgrades: OfficeUpgradeView[];
+  onPurchase: (upgradeId: string) => void;
+}) {
+  const ownedCount = upgrades.filter((upgrade) => upgrade.status === "owned").length;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
+          Office Upgrades
+        </CardTitle>
+        <CardDescription>
+          {ownedCount} of {upgrades.length} installed from local rewards
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {upgrades.map((upgrade) => {
+          const disabled = upgrade.status !== "available" || !upgrade.canAfford;
+          return (
+            <div className="rounded-md border border-border p-3" key={upgrade.id}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    {upgrade.title}
+                  </div>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {upgrade.description}
+                  </p>
+                </div>
+                <Badge variant={getOfficeUpgradeBadgeVariant(upgrade.status)}>
+                  {getOfficeUpgradeStatusLabel(upgrade)}
+                </Badge>
+              </div>
+
+              <div className="mt-3 rounded-md bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
+                <span className="font-medium text-foreground">{upgrade.benefit}</span>
+                <span className="mx-2 text-border">|</span>
+                Unlock: {upgrade.unlockText}
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1">
+                    <Coins className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    {upgrade.cost.credits}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1">
+                    <Gem className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    {upgrade.cost.insightShards}
+                  </span>
+                  <span className="rounded-md border border-border px-2 py-1 capitalize text-muted-foreground">
+                    {upgrade.category}
+                  </span>
+                </div>
+                <Button
+                  aria-label={`Install ${upgrade.title}`}
+                  disabled={disabled}
+                  onClick={() => onPurchase(upgrade.id)}
+                  size="sm"
+                  variant={upgrade.status === "owned" ? "outline" : "default"}
+                >
+                  {getOfficeUpgradeButtonLabel(upgrade)}
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
+
+function getOfficeUpgradeStatusLabel(upgrade: OfficeUpgradeView) {
+  if (upgrade.status === "owned") {
+    return "Owned";
+  }
+  if (upgrade.status === "locked") {
+    return "Locked";
+  }
+  return upgrade.canAfford ? "Available" : "Need resources";
+}
+
+function getOfficeUpgradeButtonLabel(upgrade: OfficeUpgradeView) {
+  if (upgrade.status === "owned") {
+    return "Owned";
+  }
+  if (upgrade.status === "locked") {
+    return "Locked";
+  }
+  return upgrade.canAfford ? "Install Upgrade" : "Earn Resources";
+}
+
+function getOfficeUpgradeBadgeVariant(status: OfficeUpgradeView["status"]) {
+  if (status === "owned") {
+    return "success";
+  }
+  if (status === "locked") {
+    return "outline";
+  }
+  return "secondary";
 }
 
 function MasteryTracks({ tracks }: { tracks: MasteryTrackSummary[] }) {
