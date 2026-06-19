@@ -11,6 +11,8 @@ import {
   Gauge,
   Medal,
   Network,
+  Route,
+  ShieldCheck,
   Sparkles,
   TimerReset,
 } from "lucide-react";
@@ -32,6 +34,7 @@ import {
 } from "@/lib/game/contracts";
 import { getDailyDispatch, isDailyDispatchComplete } from "@/lib/game/dispatch";
 import { chapters, getRecommendedLevel, levels } from "@/lib/game/levels";
+import { buildMasteryTracks, type MasteryTrackSummary } from "@/lib/game/mastery";
 import { getGradeTier } from "@/lib/game/progression";
 import { useGameStore } from "@/lib/state/use-game-store";
 
@@ -47,6 +50,12 @@ export function HomeDashboard() {
   const completed = save.completedLevelIds.length;
   const progress = Math.round((completed / levels.length) * 100);
   const recommended = getRecommendedLevel(save.completedLevelIds);
+  const masteryTracks = buildMasteryTracks({
+    completedLevelIds: save.completedLevelIds,
+    scores: save.scores,
+    attempts: save.attempts,
+    unlockedLevelIds: save.unlockedLevels,
+  });
   const dailyDispatch = getDailyDispatch();
   const dailyUnlocked = isSideContractUnlocked(
     dailyDispatch.contract,
@@ -147,47 +156,50 @@ export function HomeDashboard() {
       </section>
 
       <section className="mx-auto grid max-w-7xl gap-6 px-4 pb-8 sm:px-6 lg:grid-cols-[1fr_360px]">
-        <div className="grid gap-4 md:grid-cols-2">
-          {chapters.map((chapter) => {
-            const chapterLevels = levels.filter((level) => level.chapter === chapter);
-            const chapterDone = chapterLevels.filter((level) =>
-              save.completedLevelIds.includes(level.id),
-            ).length;
-            return (
-              <Card key={chapter}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Network className="h-4 w-4 text-primary" aria-hidden="true" />
-                    {chapter}
-                  </CardTitle>
-                  <CardDescription>
-                    {chapterDone} of {chapterLevels.length} missions complete
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <Progress
-                    value={Math.round((chapterDone / chapterLevels.length) * 100)}
-                  />
-                  <div className="grid gap-2">
-                    {chapterLevels.slice(0, 3).map((level) => (
-                      <Link
-                        className="rounded-md border border-border px-3 py-2 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        href={`/play/${level.id}`}
-                        key={level.id}
-                      >
-                        <span className="font-medium">
-                          {level.order}. {level.title}
-                        </span>
-                        <span className="ml-2 text-muted-foreground">
-                          {level.difficulty}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+        <div className="grid gap-4">
+          <MasteryTracks tracks={masteryTracks} />
+          <div className="grid gap-4 md:grid-cols-2">
+            {chapters.map((chapter) => {
+              const chapterLevels = levels.filter((level) => level.chapter === chapter);
+              const chapterDone = chapterLevels.filter((level) =>
+                save.completedLevelIds.includes(level.id),
+              ).length;
+              return (
+                <Card key={chapter}>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Network className="h-4 w-4 text-primary" aria-hidden="true" />
+                      {chapter}
+                    </CardTitle>
+                    <CardDescription>
+                      {chapterDone} of {chapterLevels.length} missions complete
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <Progress
+                      value={Math.round((chapterDone / chapterLevels.length) * 100)}
+                    />
+                    <div className="grid gap-2">
+                      {chapterLevels.slice(0, 3).map((level) => (
+                        <Link
+                          className="rounded-md border border-border px-3 py-2 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          href={`/play/${level.id}`}
+                          key={level.id}
+                        >
+                          <span className="font-medium">
+                            {level.order}. {level.title}
+                          </span>
+                          <span className="ml-2 text-muted-foreground">
+                            {level.difficulty}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
         </div>
         <div className="grid content-start gap-4">
           <Card>
@@ -288,6 +300,110 @@ export function HomeDashboard() {
       </section>
     </AppShell>
   );
+}
+
+function MasteryTracks({ tracks }: { tracks: MasteryTrackSummary[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+          Mastery Tracks
+        </CardTitle>
+        <CardDescription>Skill licenses unlocked through stronger replays</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-3 lg:grid-cols-2">
+        {tracks.map((track) => (
+          <div
+            className="rounded-md border border-border p-3 transition-colors hover:bg-muted/40"
+            key={track.id}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <Route className="h-4 w-4 text-primary" aria-hidden="true" />
+                  {track.title}
+                </div>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  {track.description}
+                </p>
+              </div>
+              <Badge variant={getTrackBadgeVariant(track.status)}>
+                {track.statusLabel}
+              </Badge>
+            </div>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <TrackProgressLine
+                label="Missions"
+                value={`${track.completedLevels}/${track.totalLevels}`}
+                progress={track.percentComplete}
+              />
+              <TrackProgressLine
+                label="Gold control"
+                value={`${track.goldOrBetter}/${track.totalLevels}`}
+                progress={track.qualityPercent}
+              />
+            </div>
+
+            <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+              <TrackStat label="Best" value={track.bestScore} />
+              <TrackStat label="Platinum" value={track.platinum} />
+              <TrackStat label="No hints" value={track.noHintClears} />
+            </div>
+
+            <div className="mt-3 rounded-md bg-muted/45 px-3 py-2 text-xs leading-5 text-muted-foreground">
+              <span className="font-medium text-foreground">{track.rewardLabel}</span>
+              <span className="mx-2 text-border">|</span>
+              {track.nextAction}
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function TrackProgressLine({
+  label,
+  value,
+  progress,
+}: {
+  label: string;
+  value: string;
+  progress: number;
+}) {
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+        <span className="font-medium">{label}</span>
+        <span className="font-mono text-muted-foreground">{value}</span>
+      </div>
+      <Progress value={progress} aria-label={`${label} mastery progress`} />
+    </div>
+  );
+}
+
+function TrackStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-md border border-border bg-background px-2 py-2">
+      <div className="font-mono text-sm font-semibold">{value}</div>
+      <div className="mt-0.5 text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+function getTrackBadgeVariant(status: MasteryTrackSummary["status"]) {
+  if (status === "mastered") {
+    return "success";
+  }
+  if (status === "learning") {
+    return "warning";
+  }
+  if (status === "locked") {
+    return "outline";
+  }
+  return "secondary";
 }
 
 function TrophyShelf({

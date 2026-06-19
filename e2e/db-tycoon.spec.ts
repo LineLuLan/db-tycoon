@@ -14,6 +14,7 @@ test("first-run dashboard opens the current mission", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: /command the data floor/i }),
   ).toBeVisible();
+  await expect(page.getByText("Mastery Tracks")).toBeVisible();
   await expect(page.getByText("Daily Data Dispatch")).toBeVisible();
   await page.getByRole("link", { name: /continue mission/i }).click();
   await expect(page.getByRole("heading", { name: "Catalog Scout" })).toBeVisible();
