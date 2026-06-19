@@ -26,6 +26,7 @@ test("level map shows district exploration status", async ({ page }) => {
   await page.goto("/levels");
   await expect(page.getByRole("heading", { name: "District Map" })).toBeVisible();
   await expect(page.getByText("Catalog Row").first()).toBeVisible();
+  await expect(page.getByText("Hidden Signal").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Schema Yard" })).toBeVisible();
   await expect(page.getByText(/Unlock by completing Catalog Scout/i)).toBeVisible();
 });
@@ -35,6 +36,11 @@ test("complete the first three SQL levels with starter answers", async ({ page }
     await page.goto(`/play/${levelId}`);
     await submitReadyMission(page);
   }
+
+  await page.goto("/levels");
+  await expect(page.getByText("Night Market Ledger")).toBeVisible();
+  await expect(page.getByText("Revealed").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /secure signal/i })).toBeVisible();
 });
 
 test("complete a side contract with mastery constraints", async ({ page }) => {

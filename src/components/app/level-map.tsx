@@ -6,6 +6,7 @@ import {
   Building2,
   CheckCircle2,
   Circle,
+  Eye,
   Factory,
   LockKeyhole,
   MapPinned,
@@ -30,6 +31,11 @@ import {
   isSideContractUnlocked,
 } from "@/lib/game/contracts";
 import { districts, getDistrictByChapter } from "@/lib/game/districts";
+import {
+  buildHiddenDistrictNodes,
+  getHiddenNodesForChapter,
+  type HiddenDistrictNodeView,
+} from "@/lib/game/hidden-nodes";
 import { chapters, levels } from "@/lib/game/levels";
 import { getGradeTier } from "@/lib/game/progression";
 import { cn } from "@/lib/utils";
@@ -47,6 +53,12 @@ export function LevelMap() {
   const unlocked = new Set(save.unlockedLevels);
   const completed = new Set(save.completedLevelIds);
   const districtIcons = [MapPinned, Building2, Route, Factory];
+  const hiddenNodes = buildHiddenDistrictNodes({
+    completedLevelIds: save.completedLevelIds,
+    scores: save.scores,
+    attempts: save.attempts,
+    purchasedOfficeUpgradeIds: save.purchasedOfficeUpgradeIds,
+  });
 
   return (
     <AppShell>
@@ -76,6 +88,16 @@ export function LevelMap() {
           ).length;
           const progress = Math.round((completedCount / districtLevels.length) * 100);
           const isOpen = unlockedCount > 0;
+          const districtHiddenNodes = getHiddenNodesForChapter(
+            hiddenNodes,
+            district.chapter,
+          );
+          const securedHiddenNodes = districtHiddenNodes.filter(
+            (node) => node.status === "secured",
+          ).length;
+          const visibleHiddenNodes = districtHiddenNodes.filter(
+            (node) => node.status !== "hidden",
+          ).length;
 
           return (
             <Card
@@ -102,6 +124,9 @@ export function LevelMap() {
                 <div className="text-xs text-muted-foreground">
                   {completedCount} of {districtLevels.length} contracts complete
                 </div>
+                <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                  {securedHiddenNodes} secured · {visibleHiddenNodes} revealed signal(s)
+                </div>
               </CardContent>
             </Card>
           );
@@ -118,6 +143,7 @@ export function LevelMap() {
           const districtProgress = Math.round(
             (completedCount / chapterLevels.length) * 100,
           );
+          const chapterHiddenNodes = getHiddenNodesForChapter(hiddenNodes, chapter);
           return (
             <div key={chapter} className="grid gap-3">
               <div className="rounded-lg border border-border bg-card p-4">
@@ -147,6 +173,7 @@ export function LevelMap() {
                   </div>
                 </div>
               </div>
+              <HiddenSignals nodes={chapterHiddenNodes} />
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {chapterLevels.map((level) => {
                   const isComplete = completed.has(level.id);
@@ -325,4 +352,89 @@ export function LevelMap() {
       </section>
     </AppShell>
   );
+}
+
+function HiddenSignals({ nodes }: { nodes: HiddenDistrictNodeView[] }) {
+  if (nodes.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {nodes.map((node) => (
+        <Card
+          className={cn(
+            "border-dashed",
+            node.status === "secured" && "border-emerald-500/40",
+            node.status === "hidden" && "bg-muted/25",
+          )}
+          key={node.id}
+        >
+          <CardContent className="grid gap-3 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <Eye className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Hidden Signal
+                </div>
+                <div className="mt-1 text-xs uppercase tracking-normal text-muted-foreground">
+                  {node.codename}
+                </div>
+              </div>
+              <Badge variant={getHiddenNodeBadgeVariant(node.status)}>
+                {node.statusLabel}
+              </Badge>
+            </div>
+
+            <div>
+              <div className="font-semibold">{node.title}</div>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                {node.description}
+              </p>
+            </div>
+
+            <div className="grid gap-2 text-xs text-muted-foreground">
+              <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
+                Reveal: {node.revealText}
+              </div>
+              <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
+                Secure: {node.secureText}
+              </div>
+              <div className="rounded-md bg-muted/35 px-3 py-2 text-foreground">
+                {node.rewardLabel}
+              </div>
+            </div>
+
+            {node.ctaHref ? (
+              <Button
+                asChild
+                size="sm"
+                variant={node.status === "secured" ? "outline" : "default"}
+              >
+                <Link href={node.ctaHref}>
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                  {node.ctaLabel}
+                </Link>
+              </Button>
+            ) : (
+              <Button disabled size="sm" variant="outline">
+                <LockKeyhole className="h-4 w-4" aria-hidden="true" />
+                {node.ctaLabel}
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function getHiddenNodeBadgeVariant(status: HiddenDistrictNodeView["status"]) {
+  if (status === "secured") {
+    return "success";
+  }
+  if (status === "revealed") {
+    return "secondary";
+  }
+  return "outline";
 }
