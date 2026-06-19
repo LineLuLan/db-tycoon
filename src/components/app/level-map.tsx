@@ -4,10 +4,18 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { CheckCircle2, Circle, LockKeyhole, Play } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
+import { GradeTierBadge } from "@/components/app/score-breakdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { chapters, levels } from "@/lib/game/levels";
+import { getGradeTier } from "@/lib/game/progression";
 import { cn } from "@/lib/utils";
 import { useGameStore } from "@/lib/state/use-game-store";
 
@@ -30,7 +38,8 @@ export function LevelMap() {
           <Badge variant="outline">Sequential mastery path</Badge>
           <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">Level Map</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            Difficulty rises one concept at a time, then mixes old skills back in for retrieval practice.
+            Difficulty rises one concept at a time, then mixes old skills back in for
+            retrieval practice.
           </p>
         </div>
       </section>
@@ -41,12 +50,15 @@ export function LevelMap() {
             <div key={chapter} className="grid gap-3">
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-lg font-semibold">{chapter}</h2>
-                <span className="text-sm text-muted-foreground">{chapterLevels.length} missions</span>
+                <span className="text-sm text-muted-foreground">
+                  {chapterLevels.length} missions
+                </span>
               </div>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {chapterLevels.map((level) => {
                   const isComplete = completed.has(level.id);
                   const isUnlocked = unlocked.has(level.id) || isComplete;
+                  const bestScore = save.scores[level.id];
                   return (
                     <Card
                       key={level.id}
@@ -58,27 +70,59 @@ export function LevelMap() {
                     >
                       <CardHeader className="pb-3">
                         <div className="flex items-center justify-between gap-3">
-                          <Badge variant={isComplete ? "success" : isUnlocked ? "secondary" : "outline"}>
+                          <Badge
+                            variant={
+                              isComplete
+                                ? "success"
+                                : isUnlocked
+                                  ? "secondary"
+                                  : "outline"
+                            }
+                          >
                             {level.order.toString().padStart(2, "0")} {level.difficulty}
                           </Badge>
                           {isComplete ? (
-                            <CheckCircle2 className="h-5 w-5 text-emerald-500" aria-label="Complete" />
+                            <CheckCircle2
+                              className="h-5 w-5 text-emerald-500"
+                              aria-label="Complete"
+                            />
                           ) : isUnlocked ? (
-                            <Circle className="h-5 w-5 text-primary" aria-label="Unlocked" />
+                            <Circle
+                              className="h-5 w-5 text-primary"
+                              aria-label="Unlocked"
+                            />
                           ) : (
-                            <LockKeyhole className="h-5 w-5 text-muted-foreground" aria-label="Locked" />
+                            <LockKeyhole
+                              className="h-5 w-5 text-muted-foreground"
+                              aria-label="Locked"
+                            />
                           )}
                         </div>
                         <CardTitle>{level.title}</CardTitle>
                         <CardDescription>{level.scenario}</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-4">
+                        <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/35 px-3 py-2 text-sm">
+                          <span className="text-muted-foreground">Best run</span>
+                          {bestScore === undefined ? (
+                            <Badge variant="outline">Unranked</Badge>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <GradeTierBadge tier={getGradeTier(bestScore, true)} />
+                              <span className="font-mono font-medium">{bestScore}</span>
+                            </div>
+                          )}
+                        </div>
                         <ul className="grid gap-1 text-sm text-muted-foreground">
                           {level.objectives.slice(0, 3).map((objective) => (
                             <li key={objective}>{objective}</li>
                           ))}
                         </ul>
-                        <Button asChild disabled={!isUnlocked} variant={isComplete ? "outline" : "default"}>
+                        <Button
+                          asChild
+                          disabled={!isUnlocked}
+                          variant={isComplete ? "outline" : "default"}
+                        >
                           <Link
                             href={isUnlocked ? `/play/${level.id}` : "#"}
                             aria-disabled={!isUnlocked}
