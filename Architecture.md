@@ -23,6 +23,7 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - `src/lib/game/incidents.ts`: deterministic local Weekly Incident rotation and weekly completion checks.
 - `src/lib/game/levels.ts`: level registry and unlock helpers.
 - `src/lib/game/mastery.ts`: mastery track definitions and proficiency summaries derived from local progress.
+- `src/lib/game/office.ts`: office upgrade definitions, unlock checks, affordability checks, and pure purchase reducer.
 - `src/lib/game/progression.ts`: grade tiers, score breakdowns, reward previews, and badge derivation.
 - `src/lib/game/scoring.ts`: SQL, schema, index grading and scoring.
 - `src/lib/game/schema.ts`: ERD helpers, DDL generation, schema rubric support.
@@ -40,7 +41,7 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - `Level`: chapter, difficulty, objectives, brief, starter schema, seed SQL, tasks, hints, scoring.
 - `Task`: `schema`, `sql`, or `index`, with validation checks and feedback.
 - `PlayerProgression`: credits, reputation, insight shards, earned badges, and idempotent reward ledger entries.
-- `GameSave`: local profile id, unlocked levels, scores, progression, attempts, current workspace, and settings.
+- `GameSave`: local profile id, unlocked levels, scores, progression, purchased office upgrades, attempts, current workspace, and settings.
 - IndexedDB stores: `progress`, `attempts`, `settings`, `snapshots`.
 
 ## Design Decisions
@@ -54,3 +55,4 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - Mission rewards are recorded through idempotent local ledger events: first clear, best-score improvement, and badge-only unlock.
 - The district map is an exploration wrapper over the existing sequential curriculum; deep links to `/play/[levelId]` remain unchanged, and side contracts use `?contract=<id>`.
 - Mastery tracks and incident rotations are derived from local attempts, scores, and completed levels; they add retention goals without introducing accounts, remote clocks, or server persistence.
+- Office upgrade purchases spend local credits and insight shards through a guarded client-state action; old saves normalize missing upgrade ids to an empty list.
