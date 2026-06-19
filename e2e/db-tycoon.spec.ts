@@ -16,6 +16,7 @@ test("first-run dashboard opens the current mission", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("Mastery Tracks")).toBeVisible();
   await expect(page.getByText("Daily Data Dispatch")).toBeVisible();
+  await expect(page.getByText("Weekly Incident")).toBeVisible();
   await page.getByRole("link", { name: /continue mission/i }).click();
   await expect(page.getByRole("heading", { name: "Catalog Scout" })).toBeVisible();
 });

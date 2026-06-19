@@ -33,6 +33,11 @@ import {
   isSideContractUnlocked,
 } from "@/lib/game/contracts";
 import { getDailyDispatch, isDailyDispatchComplete } from "@/lib/game/dispatch";
+import {
+  getWeeklyIncident,
+  isWeeklyIncidentComplete,
+  type WeeklyIncidentSeverity,
+} from "@/lib/game/incidents";
 import { chapters, getRecommendedLevel, levels } from "@/lib/game/levels";
 import { buildMasteryTracks, type MasteryTrackSummary } from "@/lib/game/mastery";
 import { getGradeTier } from "@/lib/game/progression";
@@ -64,6 +69,15 @@ export function HomeDashboard() {
   const dailyComplete = isDailyDispatchComplete({
     attempts: save.attempts,
     dispatch: dailyDispatch,
+  });
+  const weeklyIncident = getWeeklyIncident();
+  const weeklyUnlocked = isSideContractUnlocked(
+    weeklyIncident.contract,
+    save.completedLevelIds,
+  );
+  const weeklyComplete = isWeeklyIncidentComplete({
+    attempts: save.attempts,
+    incident: weeklyIncident,
   });
   const recentAttempts = save.attempts.slice(-4).reverse();
   const bestScores = Object.values(save.scores);
@@ -249,6 +263,62 @@ export function HomeDashboard() {
           </Card>
           <Card>
             <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TimerReset className="h-4 w-4 text-primary" aria-hidden="true" />
+                Weekly Incident
+              </CardTitle>
+              <CardDescription>
+                {weeklyIncident.incidentCode} | {weeklyIncident.responseWindowLabel}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="font-medium">{weeklyIncident.title}</div>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    {weeklyIncident.brief}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant={getIncidentSeverityVariant(weeklyIncident.severity)}>
+                    {weeklyIncident.severity}
+                  </Badge>
+                  <Badge
+                    variant={
+                      weeklyComplete
+                        ? "success"
+                        : weeklyUnlocked
+                          ? "secondary"
+                          : "outline"
+                    }
+                  >
+                    {weeklyComplete ? "Done" : weeklyUnlocked ? "Open" : "Locked"}
+                  </Badge>
+                </div>
+              </div>
+              <div className="rounded-md border border-border bg-muted/35 p-3 text-xs leading-5 text-muted-foreground">
+                {describeSideContractConstraints(weeklyIncident.contract)}
+              </div>
+              <Button asChild variant={weeklyComplete ? "outline" : "default"}>
+                <Link
+                  href={
+                    weeklyUnlocked
+                      ? `/play/${weeklyIncident.contract.baseLevelId}?contract=${weeklyIncident.contract.id}`
+                      : `/play/${weeklyIncident.contract.baseLevelId}`
+                  }
+                >
+                  {weeklyComplete
+                    ? "Replay Incident"
+                    : weeklyUnlocked
+                      ? "Start Incident"
+                      : "Open Base Mission"}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
               <CardTitle>Operator Wallet</CardTitle>
               <CardDescription>Saved on this device</CardDescription>
             </CardHeader>
@@ -401,6 +471,16 @@ function getTrackBadgeVariant(status: MasteryTrackSummary["status"]) {
     return "warning";
   }
   if (status === "locked") {
+    return "outline";
+  }
+  return "secondary";
+}
+
+function getIncidentSeverityVariant(severity: WeeklyIncidentSeverity) {
+  if (severity === "critical") {
+    return "warning";
+  }
+  if (severity === "watch") {
     return "outline";
   }
   return "secondary";
