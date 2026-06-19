@@ -18,6 +18,7 @@ DB Tycoon is an EN-first, local-first PWA game for learning database development
 - Local progress, attempts, settings, and snapshots stored in IndexedDB.
 - Game screen with mission briefing, ERD canvas, SQL editor, result table, metrics HUD, feedback panel, hints, and completion modal.
 - Deterministic grading for SQL result matching, schema rubrics, and index rubrics.
+- Game-like progression slice with explainable score breakdowns, grade tiers, reward previews, trophy shelf, and best-run badges.
 
 ## Success Criteria
 
@@ -43,3 +44,4 @@ DB Tycoon is an EN-first, local-first PWA game for learning database development
 - No backend, auth, payments, cloud sync, multiplayer, AI tutor, or production deployment in MVP.
 - No secrets or environment files required for local development.
 - Design should feel like a dense database command center, not a marketing landing page.
+- New mission ideas may draw inspiration from public SQL practice archetypes, interview-style drills, and big-tech data operations case studies, but prompts, datasets, and solutions must be original rather than copied from proprietary sources.

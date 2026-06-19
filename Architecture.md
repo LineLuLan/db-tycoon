@@ -18,6 +18,7 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 
 - `src/lib/game/types.ts`: public game interfaces.
 - `src/lib/game/levels.ts`: level registry and unlock helpers.
+- `src/lib/game/progression.ts`: grade tiers, score breakdowns, reward previews, and badge derivation.
 - `src/lib/game/scoring.ts`: SQL, schema, index grading and scoring.
 - `src/lib/game/schema.ts`: ERD helpers, DDL generation, schema rubric support.
 - `src/lib/game/sql.ts`: sql.js runner used by tests and browser logic.
@@ -25,6 +26,7 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 ## Client Runtime
 
 - `src/workers/sql.worker.ts` runs sql.js work off the UI thread.
+- `src/components/app/sql-console.tsx` keeps the sql.js worker lifecycle independent from render callback churn and calls the latest submit handler through a ref.
 - `src/lib/state/use-game-store.ts` owns current profile state through Zustand.
 - `src/lib/persistence/db.ts` persists progress, attempts, settings, and snapshots with Dexie.
 
@@ -42,3 +44,4 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - Schema grading uses rubrics and partial credit instead of exact SQL text matching.
 - React Flow is used for ERD interaction, while the schema source of truth remains a serializable `SchemaModel`.
 - PWA setup uses Serwist and a generated `public/sw.js`; the source is kept in `src/app/sw.ts`.
+- Grade tiers, rewards, and trophy badges are currently derived from local attempts and best scores; no persistent currency ledger exists yet.
