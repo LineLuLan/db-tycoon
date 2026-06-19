@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function submitReadyMission(page: Page) {
+async function submitReadyMission(page: Page, successText = "Mission Complete") {
   const submit = page.getByRole("button", { name: /submit/i });
   await expect(submit).toBeEnabled({ timeout: 20_000 });
   await submit.click();
-  await expect(page.getByRole("dialog")).toContainText("Mission Complete", {
+  await expect(page.getByRole("dialog")).toContainText(successText, {
     timeout: 20_000,
   });
 }
@@ -31,6 +31,17 @@ test("complete the first three SQL levels with starter answers", async ({ page }
     await page.goto(`/play/${levelId}`);
     await submitReadyMission(page);
   }
+});
+
+test("complete a side contract with mastery constraints", async ({ page }) => {
+  await page.goto("/play/level-001?contract=catalog-window-sprint");
+  await expect(page.getByText("Window Display Sprint")).toBeVisible();
+  await expect(page.getByText("0 hint max")).toBeVisible();
+  await submitReadyMission(page, "Contract Mastered");
+
+  await page.goto("/levels");
+  await expect(page.getByText("Window Display Sprint").first()).toBeVisible();
+  await expect(page.getByText("Mastered").first()).toBeVisible();
 });
 
 test("complete an early schema mission", async ({ page }) => {

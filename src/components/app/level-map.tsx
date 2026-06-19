@@ -24,6 +24,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import {
+  describeSideContractConstraints,
+  getSideContractsForLevel,
+  isSideContractUnlocked,
+} from "@/lib/game/contracts";
 import { districts, getDistrictByChapter } from "@/lib/game/districts";
 import { chapters, levels } from "@/lib/game/levels";
 import { getGradeTier } from "@/lib/game/progression";
@@ -147,6 +152,7 @@ export function LevelMap() {
                   const isComplete = completed.has(level.id);
                   const isUnlocked = unlocked.has(level.id) || isComplete;
                   const bestScore = save.scores[level.id];
+                  const levelContracts = getSideContractsForLevel(level.id);
                   const previousLevel = levels.find(
                     (candidate) => candidate.order === level.order - 1,
                   );
@@ -218,6 +224,82 @@ export function LevelMap() {
                             <li key={objective}>{objective}</li>
                           ))}
                         </ul>
+                        {levelContracts.length > 0 && (
+                          <div className="grid gap-2 rounded-md border border-border bg-muted/25 p-3">
+                            <div className="text-sm font-medium">Side Contracts</div>
+                            {levelContracts.map((contract) => {
+                              const contractUnlocked = isSideContractUnlocked(
+                                contract,
+                                save.completedLevelIds,
+                              );
+                              const mastered = save.attempts.some(
+                                (attempt) =>
+                                  attempt.contractId === contract.id && attempt.passed,
+                              );
+                              return (
+                                <div
+                                  key={contract.id}
+                                  className="grid gap-2 rounded-md border border-border bg-card p-3"
+                                >
+                                  <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                      <div className="text-sm font-medium">
+                                        {contract.title}
+                                      </div>
+                                      <div className="mt-1 text-xs leading-5 text-muted-foreground">
+                                        {describeSideContractConstraints(contract)}
+                                      </div>
+                                    </div>
+                                    <Badge
+                                      variant={
+                                        mastered
+                                          ? "success"
+                                          : contractUnlocked
+                                            ? "secondary"
+                                            : "outline"
+                                      }
+                                    >
+                                      {mastered
+                                        ? "Mastered"
+                                        : contractUnlocked
+                                          ? "Open"
+                                          : "Locked"}
+                                    </Badge>
+                                  </div>
+                                  <p className="text-xs leading-5 text-muted-foreground">
+                                    {contract.brief}
+                                  </p>
+                                  <p className="text-xs leading-5 text-muted-foreground">
+                                    {contract.sourceInspiration}
+                                  </p>
+                                  <Button
+                                    asChild
+                                    size="sm"
+                                    variant={mastered ? "outline" : "secondary"}
+                                    disabled={!contractUnlocked}
+                                  >
+                                    <Link
+                                      href={
+                                        contractUnlocked
+                                          ? `/play/${level.id}?contract=${contract.id}`
+                                          : "#"
+                                      }
+                                      aria-disabled={!contractUnlocked}
+                                      tabIndex={contractUnlocked ? 0 : -1}
+                                    >
+                                      <Play className="h-4 w-4" aria-hidden="true" />
+                                      {mastered
+                                        ? "Replay Contract"
+                                        : contractUnlocked
+                                          ? "Start Contract"
+                                          : "Complete Base Mission"}
+                                    </Link>
+                                  </Button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                         <Button
                           asChild
                           disabled={!isUnlocked}
