@@ -1,0 +1,44 @@
+# Architecture
+
+## App Shape
+
+DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. The app has no backend, no server actions, and no remote persistence.
+
+## Routes
+
+- `/`: resume dashboard with progress, recommended next mission, and system metrics.
+- `/levels`: chapter and level map.
+- `/play/[levelId]`: playable mission surface.
+- `/settings`: local settings and reset controls.
+- `/~offline`: offline fallback page.
+- `app/manifest.ts`: PWA metadata.
+- `app/sw.ts`: Serwist service worker entry.
+
+## Domain Modules
+
+- `src/lib/game/types.ts`: public game interfaces.
+- `src/lib/game/levels.ts`: level registry and unlock helpers.
+- `src/lib/game/scoring.ts`: SQL, schema, index grading and scoring.
+- `src/lib/game/schema.ts`: ERD helpers, DDL generation, schema rubric support.
+- `src/lib/game/sql.ts`: sql.js runner used by tests and browser logic.
+
+## Client Runtime
+
+- `src/workers/sql.worker.ts` runs sql.js work off the UI thread.
+- `src/lib/state/use-game-store.ts` owns current profile state through Zustand.
+- `src/lib/persistence/db.ts` persists progress, attempts, settings, and snapshots with Dexie.
+
+## Data Model
+
+- `Level`: chapter, difficulty, objectives, brief, starter schema, seed SQL, tasks, hints, scoring.
+- `Task`: `schema`, `sql`, or `index`, with validation checks and feedback.
+- `GameSave`: local profile id, unlocked levels, scores, attempts, current workspace, and settings.
+- IndexedDB stores: `progress`, `attempts`, `settings`, `snapshots`.
+
+## Design Decisions
+
+- SQL grading uses result-set comparison and semantic checks, not raw timing.
+- Index grading combines required index patterns with SQLite `EXPLAIN QUERY PLAN` feedback.
+- Schema grading uses rubrics and partial credit instead of exact SQL text matching.
+- React Flow is used for ERD interaction, while the schema source of truth remains a serializable `SchemaModel`.
+- PWA setup uses Serwist and a generated `public/sw.js`; the source is kept in `src/app/sw.ts`.

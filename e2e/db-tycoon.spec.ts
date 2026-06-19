@@ -1,0 +1,48 @@
+import { expect, test } from "@playwright/test";
+
+test("first-run dashboard opens the current mission", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /command the data floor/i })).toBeVisible();
+  await page.getByRole("link", { name: /continue mission/i }).click();
+  await expect(page.getByRole("heading", { name: "Catalog Scout" })).toBeVisible();
+});
+
+test("complete the first three SQL levels with starter answers", async ({ page }) => {
+  for (const levelId of ["level-001", "level-002", "level-003"]) {
+    await page.goto(`/play/${levelId}`);
+    await page.getByRole("button", { name: /submit/i }).click();
+    await expect(page.getByRole("dialog")).toContainText("Mission Complete", {
+      timeout: 20_000,
+    });
+  }
+});
+
+test("complete an early schema mission", async ({ page }) => {
+  await page.goto("/play/level-004");
+
+  await page.getByLabel("New table").fill("customers");
+  await page.getByLabel("Add table").click();
+  await page.getByLabel("Column name").fill("name");
+  await page.getByRole("button", { name: /add column/i }).click();
+
+  await page.getByLabel("New table").fill("orders");
+  await page.getByLabel("Add table").click();
+  await page.getByLabel("Column name").fill("created_at");
+  await page.getByRole("button", { name: /add column/i }).click();
+
+  await page.getByRole("button", { name: /check schema/i }).click();
+  await expect(page.getByRole("dialog")).toContainText("Mission Complete");
+});
+
+test("complete an index mission with starter SQL", async ({ page }) => {
+  await page.goto("/play/level-014");
+  await page.getByRole("button", { name: /submit/i }).click();
+  await expect(page.getByRole("dialog")).toContainText("Mission Complete", {
+    timeout: 20_000,
+  });
+});
+
+test("offline fallback route renders", async ({ page }) => {
+  await page.goto("/~offline");
+  await expect(page.getByRole("heading", { name: /offline console/i })).toBeVisible();
+});

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DB Tycoon maskable icon">
+  <rect width="512" height="512" fill="#0b1117"/>
+  <circle cx="256" cy="256" r="214" fill="#0f766e"/>
+  <path d="M140 154c0-34 52-62 116-62s116 28 116 62v204c0 34-52 62-116 62s-116-28-116-62V154Z" fill="#111827"/>
+  <path d="M140 154c0 34 52 62 116 62s116-28 116-62M140 222c0 34 52 62 116 62s116-28 116-62M140 290c0 34 52 62 116 62s116-28 116-62" fill="none" stroke="#99f6e4" stroke-width="22"/>
+</svg>

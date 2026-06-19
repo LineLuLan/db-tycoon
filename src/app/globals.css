@@ -1,0 +1,109 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --background: #f7f8fa;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --muted: #e8edf2;
+  --muted-foreground: #536170;
+  --border: #cfd7df;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #e7eef4;
+  --secondary-foreground: #183243;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --ring: #0ea5a0;
+  --panel: #111827;
+  --panel-foreground: #eef6f6;
+  --chart-blue: #2563eb;
+  --chart-green: #16a34a;
+  --chart-amber: #d97706;
+  --chart-red: #dc2626;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b1117;
+    --foreground: #ecf2f8;
+    --card: #121a24;
+    --card-foreground: #ecf2f8;
+    --muted: #1d2a36;
+    --muted-foreground: #9fb0c1;
+    --border: #293746;
+    --primary: #2dd4bf;
+    --primary-foreground: #06211f;
+    --secondary: #1b3142;
+    --secondary-foreground: #e2f4ff;
+    --destructive: #ef4444;
+    --destructive-foreground: #fff7f7;
+    --ring: #67e8f9;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  min-height: 100vh;
+}
+
+a {
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.command-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--border) 42%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 42%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.metric-bar {
+  background:
+    linear-gradient(90deg, var(--chart-green), var(--chart-blue) 52%, var(--chart-amber));
+}
+
+.react-flow__node {
+  border-radius: 8px;
+}
+
+.react-flow__handle {
+  width: 8px;
+  height: 8px;
+}

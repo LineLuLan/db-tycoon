@@ -1,0 +1,45 @@
+# Project Brief
+
+## Product
+
+DB Tycoon is an EN-first, local-first PWA game for learning database development. Players run a fictional data operations business and complete missions involving schema design, real SQL queries, JOINs, and indexing.
+
+## Target Users
+
+- Early backend developers learning relational databases.
+- Bootcamp and university students who need retrieval practice with SQL and schema design.
+- Self-taught developers who want feedback without needing a cloud database.
+
+## MVP Scope
+
+- Playable PWA with offline-ready shell.
+- 18 levels across 4 chapters: Data Apprentice, Schema Architect, Query Operator, Performance Tycoon.
+- Browser-local SQLite execution with sql.js.
+- Local progress, attempts, settings, and snapshots stored in IndexedDB.
+- Game screen with mission briefing, ERD canvas, SQL editor, result table, metrics HUD, feedback panel, hints, and completion modal.
+- Deterministic grading for SQL result matching, schema rubrics, and index rubrics.
+
+## Success Criteria
+
+- A player can complete the first 3 SQL levels without external setup.
+- A player can complete at least one schema level using the ERD editor.
+- A player can complete at least one index level and see plan-based feedback.
+- Progress persists after reload.
+- The app builds locally and has unit/E2E/accessibility checks.
+
+## Tech Stack
+
+- Next.js 16 App Router, React 19, TypeScript.
+- Tailwind CSS v4, shadcn-style primitives, Radix UI, lucide-react.
+- Serwist for PWA service worker support.
+- React Flow for ERD canvas.
+- CodeMirror SQL for query editing.
+- sql.js for browser SQLite.
+- Dexie and Zustand for local-first persistence/state.
+- Vitest, Playwright, axe-core for verification.
+
+## Constraints
+
+- No backend, auth, payments, cloud sync, multiplayer, AI tutor, or production deployment in MVP.
+- No secrets or environment files required for local development.
+- Design should feel like a dense database command center, not a marketing landing page.

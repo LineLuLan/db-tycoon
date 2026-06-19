@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DB Tycoon icon">
+  <rect width="512" height="512" rx="96" fill="#0b1117"/>
+  <path d="M128 142c0-36 57-66 128-66s128 30 128 66v228c0 36-57 66-128 66s-128-30-128-66V142Z" fill="#0f766e"/>
+  <path d="M128 142c0 36 57 66 128 66s128-30 128-66" fill="none" stroke="#99f6e4" stroke-width="24"/>
+  <path d="M128 218c0 36 57 66 128 66s128-30 128-66M128 294c0 36 57 66 128 66s128-30 128-66" fill="none" stroke="#e5f4ff" stroke-width="20" opacity=".9"/>
+  <path d="M214 122h84v42h-84zM214 236h84v42h-84zM214 350h84v42h-84z" fill="#f59e0b"/>
+</svg>
