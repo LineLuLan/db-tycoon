@@ -113,6 +113,7 @@ export interface Level {
 export interface AttemptRecord {
   id: string;
   levelId: string;
+  contractId?: string;
   taskId: string;
   kind: TaskKind;
   passed: boolean;

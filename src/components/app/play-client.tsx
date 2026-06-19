@@ -23,6 +23,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  describeSideContractConstraints,
+  evaluateSideContract,
+  type SideContract,
+} from "@/lib/game/contracts";
 import { getNextLevel } from "@/lib/game/levels";
 import { getGradeTier, type MissionRewardContext } from "@/lib/game/progression";
 import { cloneSchema, gradeSchemaTask } from "@/lib/game/schema";
@@ -36,7 +41,13 @@ import type {
 } from "@/lib/game/types";
 import { useGameStore } from "@/lib/state/use-game-store";
 
-export function PlayClient({ level }: { level: Level }) {
+export function PlayClient({
+  level,
+  sideContract,
+}: {
+  level: Level;
+  sideContract?: SideContract;
+}) {
   const { save, hydrated, hydrate, recordAttempt, updateWorkspace } = useGameStore();
   const [activeTaskIndex, setActiveTaskIndex] = useState(0);
   const [sqlText, setSqlText] = useState(level.starterSql);
@@ -96,6 +107,7 @@ export function PlayClient({ level }: { level: Level }) {
       await recordAttempt(
         {
           levelId: level.id,
+          contractId: sideContract?.id,
           taskId: taskToFinalize.id,
           kind: taskToFinalize.kind,
           passed: grade.passed,
@@ -128,6 +140,7 @@ export function PlayClient({ level }: { level: Level }) {
       recordAttempt,
       save.completedLevelIds,
       save.scores,
+      sideContract,
     ],
   );
 
@@ -137,15 +150,18 @@ export function PlayClient({ level }: { level: Level }) {
         return;
       }
 
-      const grade =
+      const baseGrade =
         task.kind === "sql"
           ? gradeSqlTask(result, task, { hintsUsed, elapsedMs })
           : gradeIndexTask(result, task, { hintsUsed, elapsedMs });
+      const grade = sideContract
+        ? evaluateSideContract(baseGrade, { hintsUsed, elapsedMs }, sideContract)
+        : baseGrade;
 
       setFeedback(grade);
       await finalizeTask(task, grade, elapsedMs);
     },
-    [finalizeTask, hintsUsed, task],
+    [finalizeTask, hintsUsed, sideContract, task],
   );
 
   async function handleSchemaSubmit() {
@@ -153,8 +169,11 @@ export function PlayClient({ level }: { level: Level }) {
       return;
     }
     const started = performance.now();
-    const grade = gradeSchemaTask(schema, task);
+    const baseGrade = gradeSchemaTask(schema, task);
     const elapsedMs = performance.now() - started;
+    const grade = sideContract
+      ? evaluateSideContract(baseGrade, { hintsUsed, elapsedMs }, sideContract)
+      : baseGrade;
     setFeedback(grade);
     await finalizeTask(task, grade, elapsedMs);
   }
@@ -187,13 +206,29 @@ export function PlayClient({ level }: { level: Level }) {
           </div>
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Active Task</CardTitle>
+              <CardTitle className="text-sm">
+                {sideContract ? "Side Contract" : "Active Task"}
+              </CardTitle>
               <CardDescription>
                 Task {activeTaskIndex + 1} of {level.tasks.length}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Badge variant="outline">{task.kind.toUpperCase()}</Badge>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="outline">{task.kind.toUpperCase()}</Badge>
+                {sideContract && <Badge variant="secondary">Replay Contract</Badge>}
+              </div>
+              {sideContract && (
+                <div className="rounded-md border border-border bg-muted/35 p-3">
+                  <div className="text-sm font-medium">{sideContract.title}</div>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {sideContract.brief}
+                  </p>
+                  <div className="mt-2 text-xs font-medium text-muted-foreground">
+                    {describeSideContractConstraints(sideContract)}
+                  </div>
+                </div>
+              )}
               <p className="text-sm leading-6">{task.prompt}</p>
               <div className="flex gap-2">
                 <Button
@@ -253,7 +288,7 @@ export function PlayClient({ level }: { level: Level }) {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <Dialog.Title className="text-lg font-semibold">
-                  Mission Complete
+                  {sideContract ? "Contract Mastered" : "Mission Complete"}
                 </Dialog.Title>
                 <Dialog.Description className="mt-1 text-sm text-muted-foreground">
                   Contract rewards and progress have been saved locally.
@@ -274,9 +309,13 @@ export function PlayClient({ level }: { level: Level }) {
               <div className="grid gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-muted/35 p-3">
                   <div>
-                    <div className="text-sm font-medium">Final Score</div>
+                    <div className="text-sm font-medium">
+                      {sideContract ? "Contract Score" : "Final Score"}
+                    </div>
                     <div className="text-xs text-muted-foreground">
-                      Best score is preserved for replay optimization.
+                      {sideContract
+                        ? "Side contract mastery is tracked in local attempts."
+                        : "Best score is preserved for replay optimization."}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
