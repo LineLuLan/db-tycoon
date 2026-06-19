@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, X } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
@@ -51,12 +58,12 @@ export function PlayClient({ level }: { level: Level }) {
   );
   const [feedback, setFeedback] = useState<GradeResult>();
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [contractId, setContractId] = useState<string>();
   const [runContext, setRunContext] = useState<MissionRewardContext>();
   const [completeOpen, setCompleteOpen] = useState(false);
   const restoredWorkspaceRef = useRef<string | null>(null);
   const task = level.tasks[activeTaskIndex];
   const nextLevel = getNextLevel(level.id);
+  const contractId = useLocationContractId();
   const sideContract = useMemo<SideContract | undefined>(() => {
     const contract = getSideContractById(contractId);
     return contract?.baseLevelId === level.id ? contract : undefined;
@@ -67,11 +74,6 @@ export function PlayClient({ level }: { level: Level }) {
       void hydrate();
     }
   }, [hydrate, hydrated]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setContractId(params.get("contract") ?? undefined);
-  }, []);
 
   useEffect(() => {
     const workspace = save.currentWorkspace;
@@ -356,6 +358,14 @@ export function PlayClient({ level }: { level: Level }) {
         </Dialog.Portal>
       </Dialog.Root>
     </AppShell>
+  );
+}
+
+function useLocationContractId() {
+  return useSyncExternalStore(
+    () => () => undefined,
+    () => new URLSearchParams(window.location.search).get("contract") ?? undefined,
+    () => undefined,
   );
 }
 
