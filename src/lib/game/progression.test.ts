@@ -135,15 +135,38 @@ describe("game progression helpers", () => {
     expect(secondApply).toEqual(firstApply);
   });
 
-  it("skips ledger events when a replay does not improve best score", () => {
+  it("records badge-only replay events without duplicate currency", () => {
+    const event = createProgressionLedgerEntry({
+      levelId: "level-001",
+      attemptId: "attempt-002",
+      grade: passingGrade,
+      context: {
+        hintsUsed: 0,
+        elapsedMs: 80_000,
+        isFirstCompletion: false,
+        previousBestScore: 94,
+      },
+      createdAt: "2026-06-19T08:05:00.000Z",
+    });
+
+    expect(event?.id).toBe("badge-unlock:level-001:gold-operator+no-hint+rapid-dispatch");
+    expect(event?.credits).toBe(0);
+    expect(event?.reputation).toBe(0);
+    expect(event?.badges.map((badge) => badge.id)).toContain("level-001:no-hint");
+  });
+
+  it("skips ledger events when a replay has no reward and no badge", () => {
     expect(
       createProgressionLedgerEntry({
         levelId: "level-001",
         attemptId: "attempt-002",
-        grade: passingGrade,
+        grade: {
+          ...passingGrade,
+          score: 82,
+        },
         context: {
-          hintsUsed: 0,
-          elapsedMs: 80_000,
+          hintsUsed: 1,
+          elapsedMs: 100_000,
           isFirstCompletion: false,
           previousBestScore: 94,
         },

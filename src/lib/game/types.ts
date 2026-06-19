@@ -137,7 +137,7 @@ export interface ProgressionLedgerEntry {
   id: string;
   levelId: string;
   attemptId: string;
-  reason: "first-clear" | "score-improvement";
+  reason: "first-clear" | "score-improvement" | "badge-unlock";
   score: number;
   credits: number;
   reputation: number;

@@ -198,20 +198,20 @@ export function createProgressionLedgerEntry(
     : input.context.previousBestScore !== undefined &&
         input.grade.score > input.context.previousBestScore
       ? "score-improvement"
-      : undefined;
+      : rewards.badges.length > 0
+        ? "badge-unlock"
+        : undefined;
 
-  if (
-    !input.grade.passed ||
-    !reason ||
-    rewards.credits + rewards.reputation + rewards.insightShards === 0
-  ) {
+  if (!input.grade.passed || !reason) {
     return undefined;
   }
 
   const id =
     reason === "first-clear"
       ? `first-clear:${input.levelId}`
-      : `score-improvement:${input.levelId}:${input.grade.score}`;
+      : reason === "score-improvement"
+        ? `score-improvement:${input.levelId}:${input.grade.score}`
+        : `badge-unlock:${input.levelId}:${rewards.badges.map((badge) => badge.id).join("+")}`;
   const badges: EarnedBadgeRecord[] = rewards.badges.map((badge) => ({
     id: `${input.levelId}:${badge.id}`,
     badgeId: badge.id,
