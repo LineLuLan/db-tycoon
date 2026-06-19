@@ -65,6 +65,7 @@ export function createDefaultSave(): GameSave {
     completedLevelIds: [],
     scores: {},
     progression: createDefaultProgression(),
+    purchasedOfficeUpgradeIds: [],
     attempts: [],
     settings: createDefaultSettings(),
     updatedAt: new Date().toISOString(),
@@ -107,6 +108,7 @@ function normalizeSave(save: GameSave): GameSave {
       earnedBadges: save.progression?.earnedBadges ?? defaultProgression.earnedBadges,
       rewardLedger: save.progression?.rewardLedger ?? defaultProgression.rewardLedger,
     },
+    purchasedOfficeUpgradeIds: save.purchasedOfficeUpgradeIds ?? [],
   };
 }
 

@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { getUnlockedLevelIds } from "@/lib/game/levels";
+import { purchaseOfficeUpgrade } from "@/lib/game/office";
 import {
   applyProgressionLedgerEntry,
   createProgressionLedgerEntry,
@@ -40,6 +41,7 @@ interface GameStore {
     schema: SchemaModel;
   }) => Promise<void>;
   updateSettings: (settings: Partial<SettingsState>) => Promise<void>;
+  purchaseUpgrade: (upgradeId: string) => Promise<boolean>;
   resetProgress: () => Promise<void>;
 }
 
@@ -118,6 +120,29 @@ export const useGameStore = create<GameStore>((set, get) => ({
     };
     set({ save: nextSave });
     await persistSave(nextSave);
+  },
+  purchaseUpgrade: async (upgradeId) => {
+    const current = get().save;
+    const result = purchaseOfficeUpgrade({
+      progression: current.progression,
+      completedLevelCount: current.completedLevelIds.length,
+      purchasedUpgradeIds: current.purchasedOfficeUpgradeIds,
+      upgradeId,
+    });
+
+    if (!result.purchased) {
+      return false;
+    }
+
+    const nextSave: GameSave = {
+      ...current,
+      progression: result.progression,
+      purchasedOfficeUpgradeIds: [...current.purchasedOfficeUpgradeIds, upgradeId],
+      updatedAt: new Date().toISOString(),
+    };
+    set({ save: nextSave });
+    await persistSave(nextSave);
+    return true;
   },
   resetProgress: async () => {
     const fresh = await resetLocalData();

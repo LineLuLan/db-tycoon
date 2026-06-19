@@ -167,6 +167,7 @@ export interface GameSave {
   completedLevelIds: string[];
   scores: Record<string, number>;
   progression: PlayerProgression;
+  purchasedOfficeUpgradeIds: string[];
   attempts: AttemptRecord[];
   currentWorkspace?: {
     levelId: string;
