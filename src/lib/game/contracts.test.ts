@@ -5,6 +5,7 @@ import {
   getSideContractById,
   getSideContractsForLevel,
   isSideContractUnlocked,
+  sideContracts,
 } from "./contracts";
 import type { GradeResult } from "./types";
 
@@ -25,6 +26,23 @@ describe("side contracts", () => {
     expect(getSideContractsForLevel("level-001").map((contract) => contract.id)).toEqual([
       "catalog-window-sprint",
     ]);
+  });
+
+  it("adds original replay contracts across core skill lanes", () => {
+    expect(new Set(sideContracts.map((contract) => contract.id)).size).toBe(
+      sideContracts.length,
+    );
+    expect(getSideContractsForLevel("level-011").map((contract) => contract.id)).toEqual(
+      ["revenue-drilldown-reconcile"],
+    );
+    expect(getSideContractsForLevel("level-018").map((contract) => contract.id)).toEqual([
+      "launch-war-room",
+    ]);
+    expect(
+      sideContracts.every((contract) =>
+        contract.sourceInspiration.startsWith("Inspired by"),
+      ),
+    ).toBe(true);
   });
 
   it("unlocks after the base level is complete", () => {

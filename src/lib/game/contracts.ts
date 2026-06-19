@@ -64,6 +64,81 @@ export const sideContracts: SideContract[] = [
     },
   },
   {
+    id: "category-board-audit",
+    baseLevelId: "level-003",
+    chapter: "Data Apprentice",
+    title: "Category Board Audit",
+    brief:
+      "Reconcile the category count board without hints and keep the aggregate ordering stable.",
+    sourceInspiration:
+      "Inspired by public aggregate, GROUP BY, and leaderboard-style SQL practice archetypes.",
+    constraints: {
+      maxHints: 0,
+      minScore: 90,
+      minTier: "gold",
+    },
+  },
+  {
+    id: "paid-orders-clean-room",
+    baseLevelId: "level-009",
+    chapter: "Query Operator",
+    title: "Paid Orders Clean Room",
+    brief:
+      "Re-run the paid-order ownership report with no hint support and a gold-grade join.",
+    sourceInspiration:
+      "Inspired by common customer-order join drills and operations queue reporting cases.",
+    constraints: {
+      maxHints: 0,
+      minScore: 90,
+      minTier: "gold",
+    },
+  },
+  {
+    id: "revenue-drilldown-reconcile",
+    baseLevelId: "level-011",
+    chapter: "Query Operator",
+    title: "Revenue Drilldown Reconcile",
+    brief:
+      "Replay the CEO revenue board while preserving paid-order filters and stable totals.",
+    sourceInspiration:
+      "Inspired by public revenue aggregation drills and finance analytics interview patterns.",
+    constraints: {
+      maxHints: 1,
+      minScore: 92,
+      minTier: "gold",
+    },
+  },
+  {
+    id: "duplicate-multiplier-hunt",
+    baseLevelId: "level-012",
+    chapter: "Query Operator",
+    title: "Duplicate Multiplier Hunt",
+    brief:
+      "Hunt the accidental join multiplier and prove the product units report stays stable.",
+    sourceInspiration:
+      "Inspired by public join-debugging questions and data quality incident retrospectives.",
+    constraints: {
+      maxHints: 1,
+      minScore: 90,
+      minTier: "gold",
+    },
+  },
+  {
+    id: "mrr-board-reconcile",
+    baseLevelId: "level-013",
+    chapter: "Query Operator",
+    title: "MRR Board Reconcile",
+    brief:
+      "Rebuild the active-plan MRR console without hints before the simulated board review.",
+    sourceInspiration:
+      "Inspired by public SaaS metric SQL exercises and subscription analytics case studies.",
+    constraints: {
+      maxHints: 0,
+      minScore: 90,
+      minTier: "gold",
+    },
+  },
+  {
     id: "email-lookup-fast-lane",
     baseLevelId: "level-014",
     chapter: "Performance Tycoon",
@@ -74,6 +149,51 @@ export const sideContracts: SideContract[] = [
     constraints: {
       maxHints: 0,
       minScore: 90,
+      minTier: "gold",
+    },
+  },
+  {
+    id: "composite-queue-drill",
+    baseLevelId: "level-015",
+    chapter: "Performance Tycoon",
+    title: "Composite Queue Drill",
+    brief:
+      "Replay the support queue with one precise composite index and gold-level control.",
+    sourceInspiration:
+      "Inspired by public composite-index selection drills and support triage data cases.",
+    constraints: {
+      maxHints: 0,
+      minScore: 92,
+      minTier: "gold",
+    },
+  },
+  {
+    id: "active-plan-fast-path",
+    baseLevelId: "level-017",
+    chapter: "Performance Tycoon",
+    title: "Active Plan Fast Path",
+    brief:
+      "Keep the active subscription report fast without throwing indexes at every column.",
+    sourceInspiration:
+      "Inspired by public reporting-index practice and big-tech-style dashboard access paths.",
+    constraints: {
+      maxHints: 1,
+      minScore: 92,
+      minTier: "gold",
+    },
+  },
+  {
+    id: "launch-war-room",
+    baseLevelId: "level-018",
+    chapter: "Performance Tycoon",
+    title: "Launch War Room",
+    brief:
+      "Replay the boss mission as a weekly war-room drill with strict score and hint limits.",
+    sourceInspiration:
+      "Inspired by production-readiness reviews that combine modeling, reporting, and indexing.",
+    constraints: {
+      maxHints: 1,
+      minScore: 94,
       minTier: "gold",
     },
   },
