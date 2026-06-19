@@ -26,6 +26,7 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - `src/lib/game/mastery.ts`: mastery track definitions and proficiency summaries derived from local progress.
 - `src/lib/game/office.ts`: office upgrade definitions, unlock checks, affordability checks, and pure purchase reducer.
 - `src/lib/game/progression.ts`: grade tiers, score breakdowns, reward previews, and badge derivation.
+- `src/lib/game/query-plan.ts`: SQLite query-plan analyzer used to classify scan/search/index planner stages for UI visualization.
 - `src/lib/game/scoring.ts`: SQL, schema, index grading and scoring.
 - `src/lib/game/schema.ts`: ERD helpers, DDL generation, schema rubric support.
 - `src/lib/game/sql.ts`: sql.js runner used by tests and browser logic.
@@ -50,6 +51,7 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - SQL grading uses result-set comparison and semantic checks, not raw timing.
 - Side contract mode is selected from the browser query string after hydration so `/play/[levelId]` remains statically generated for PWA readiness.
 - Index grading combines required index patterns with SQLite `EXPLAIN QUERY PLAN` feedback.
+- SQL console visualization parses SQLite plan lines after each final SELECT and renders access-path health without changing grading behavior.
 - Schema grading uses rubrics and partial credit instead of exact SQL text matching.
 - React Flow is used for ERD interaction, while the schema source of truth remains a serializable `SchemaModel`.
 - PWA setup uses Serwist and a generated `public/sw.js`; the source is kept in `src/app/sw.ts`.
