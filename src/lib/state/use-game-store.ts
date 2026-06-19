@@ -2,7 +2,18 @@
 
 import { create } from "zustand";
 import { getUnlockedLevelIds } from "@/lib/game/levels";
-import type { AttemptRecord, GameSave, SchemaModel, SettingsState } from "@/lib/game/types";
+import {
+  applyProgressionLedgerEntry,
+  createProgressionLedgerEntry,
+  type MissionRewardContext,
+} from "@/lib/game/progression";
+import type {
+  AttemptRecord,
+  GameSave,
+  GradeResult,
+  SchemaModel,
+  SettingsState,
+} from "@/lib/game/types";
 import {
   createDefaultSave,
   loadSave,
@@ -17,9 +28,17 @@ interface GameStore {
   hydrate: () => Promise<void>;
   recordAttempt: (
     attempt: Omit<AttemptRecord, "id" | "createdAt">,
-    options?: { completeLevel?: boolean },
+    options?: {
+      completeLevel?: boolean;
+      grade?: GradeResult;
+      rewardContext?: MissionRewardContext;
+    },
   ) => Promise<void>;
-  updateWorkspace: (workspace: { levelId: string; sql: string; schema: SchemaModel }) => Promise<void>;
+  updateWorkspace: (workspace: {
+    levelId: string;
+    sql: string;
+    schema: SchemaModel;
+  }) => Promise<void>;
   updateSettings: (settings: Partial<SettingsState>) => Promise<void>;
   resetProgress: () => Promise<void>;
 }
@@ -38,19 +57,37 @@ export const useGameStore = create<GameStore>((set, get) => ({
       createdAt: new Date().toISOString(),
     };
     const current = get().save;
-    const completedLevelIds =
-      attempt.passed && options?.completeLevel
-        ? Array.from(new Set([...current.completedLevelIds, attempt.levelId]))
-        : current.completedLevelIds;
+    const completeLevel = attempt.passed && Boolean(options?.completeLevel);
+    const completedLevelIds = completeLevel
+      ? Array.from(new Set([...current.completedLevelIds, attempt.levelId]))
+      : current.completedLevelIds;
     const scores = {
       ...current.scores,
       [attempt.levelId]: Math.max(current.scores[attempt.levelId] ?? 0, attempt.score),
     };
+    const rewardContext = options?.rewardContext ?? {
+      hintsUsed: attempt.hintsUsed,
+      elapsedMs: attempt.elapsedMs,
+      isFirstCompletion:
+        completeLevel && !current.completedLevelIds.includes(attempt.levelId),
+      previousBestScore: current.scores[attempt.levelId],
+    };
+    const rewardEntry = options?.grade
+      ? createProgressionLedgerEntry({
+          levelId: attempt.levelId,
+          attemptId: attempt.id,
+          grade: options.grade,
+          context: rewardContext,
+          createdAt: attempt.createdAt,
+        })
+      : undefined;
+    const progression = applyProgressionLedgerEntry(current.progression, rewardEntry);
     const nextSave: GameSave = {
       ...current,
       completedLevelIds,
       unlockedLevels: getUnlockedLevelIds(completedLevelIds),
       scores,
+      progression,
       attempts: [...current.attempts, attempt],
       updatedAt: new Date().toISOString(),
     };

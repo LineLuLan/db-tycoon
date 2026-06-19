@@ -103,7 +103,11 @@ export function PlayClient({ level }: { level: Level }) {
           hintsUsed,
           elapsedMs,
         },
-        { completeLevel: grade.passed && isLastTask },
+        {
+          completeLevel: grade.passed && isLastTask,
+          grade,
+          rewardContext: context,
+        },
       );
 
       if (!grade.passed) {
