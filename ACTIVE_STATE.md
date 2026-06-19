@@ -22,6 +22,7 @@
 - [x] Add deterministic local Weekly Incident loop on the dashboard.
 - [x] Expand original side contract scenarios across core skill lanes.
 - [x] Add Office Upgrades as a local economy sink with guarded purchases.
+- [x] Add hidden district signal nodes to the level map.
 
 ## Latest Session Notes
 
@@ -39,13 +40,14 @@
 - Weekly Incident now rotates deterministically by local week through `src/lib/game/incidents.ts`, reusing side contracts with incident codes, severity labels, and weekly completion detection.
 - Side contract coverage was expanded with original replay scenarios across aggregate, join, revenue, duplicate-debugging, SaaS metric, composite-index, reporting-index, and boss-mission lanes.
 - Office Upgrades now use `src/lib/game/office.ts` and `purchaseUpgrade` in `src/lib/state/use-game-store.ts`; purchases spend local credits/insight shards, persist owned upgrade ids, and refuse locked/duplicate/unaffordable upgrades.
+- Hidden district signals now use `src/lib/game/hidden-nodes.ts` and surface on `/levels` with hidden/revealed/secured states derived from local progress, gold runs, mastered contracts, and office upgrades.
 - Mission content expansion should use public practice archetypes and big-tech-style data operations cases as inspiration only; prompts, datasets, and answer keys must remain original.
 
 ## Validation Log
 
 - Passed: `corepack pnpm verify`
 - `verify` ran `typecheck`, `lint`, `test`, `build`, and `e2e`.
-- Vitest: 10 files, 38 tests passed.
+- Vitest: 11 files, 42 tests passed.
 - Playwright: 22 tests passed across desktop Chromium and Pixel 7 viewport.
 - Build: Next.js 16.2.9 webpack build passed, generated the Serwist service worker, and kept `/play/[levelId]` as SSG.
 - `run-local.bat` was statically checked for existence and `corepack` availability; it intentionally was not launched during verification because it starts a long-running dev server.
@@ -56,9 +58,9 @@
 - Offline reload through a real service worker was not tested in dev because Serwist registration is disabled outside production; the offline fallback route and production service-worker build were verified.
 - `public/sql-wasm.wasm` is committed as the browser sql.js runtime asset.
 - Proposed game systems should avoid backend, auth, push notifications, punitive streaks, random rewards for core progress, and unlicensed assets during MVP scope.
-- The district map is still a first pass over existing core missions; hidden nodes, generated challenge variants, and query-plan visualization are not implemented yet.
+- Generated challenge variants and query-plan visualization are not implemented yet.
 - No external scenario content has been copied. Future scenario sourcing should remain original and cite/use public practice archetypes only as inspiration.
 
 ## Next Action
 
-Recommended next phase: add hidden district nodes, then add query-plan visualization and generated challenge variants.
+Recommended next phase: add query-plan visualization, then generated challenge variants.

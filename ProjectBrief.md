@@ -21,7 +21,7 @@ DB Tycoon is an EN-first, local-first PWA game for learning database development
 - Game-like progression slice with explainable score breakdowns, grade tiers, reward previews, trophy shelf, and best-run badges.
 - Persistent local economy with credits, reputation, insight shards, earned badges, and an idempotent reward ledger.
 - Office upgrades that spend local rewards on visible local base progression.
-- District-style level map that frames chapters as explorable data-city areas while preserving sequential unlocks.
+- District-style level map with hidden signal nodes that frames chapters as explorable data-city areas while preserving sequential unlocks.
 - Mastery tracks that summarize concept proficiency across query, schema, join, and index lanes.
 - Optional side contracts with mastery constraints, expanded original replay scenarios, deterministic local Daily Data Dispatch, and Weekly Incident loops.
 
