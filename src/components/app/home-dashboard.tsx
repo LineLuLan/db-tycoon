@@ -16,6 +16,7 @@ import {
   Network,
   Route,
   ShieldCheck,
+  Shuffle,
   Sparkles,
   TimerReset,
 } from "lucide-react";
@@ -45,6 +46,11 @@ import { chapters, getRecommendedLevel, levels } from "@/lib/game/levels";
 import { buildMasteryTracks, type MasteryTrackSummary } from "@/lib/game/mastery";
 import { buildOfficeUpgrades, type OfficeUpgradeView } from "@/lib/game/office";
 import { getGradeTier } from "@/lib/game/progression";
+import {
+  buildGeneratedChallengeVariants,
+  type GeneratedChallengeVariant,
+  type GeneratedChallengeVariantStatus,
+} from "@/lib/game/variants";
 import { useGameStore } from "@/lib/state/use-game-store";
 
 export function HomeDashboard() {
@@ -69,6 +75,11 @@ export function HomeDashboard() {
     progression: save.progression,
     completedLevelCount: save.completedLevelIds.length,
     purchasedUpgradeIds: save.purchasedOfficeUpgradeIds,
+  });
+  const challengeVariants = buildGeneratedChallengeVariants({
+    completedLevelIds: save.completedLevelIds,
+    scores: save.scores,
+    attempts: save.attempts,
   });
   const dailyDispatch = getDailyDispatch();
   const dailyUnlocked = isSideContractUnlocked(
@@ -181,6 +192,7 @@ export function HomeDashboard() {
       <section className="mx-auto grid max-w-7xl gap-6 px-4 pb-8 sm:px-6 lg:grid-cols-[1fr_360px]">
         <div className="grid gap-4">
           <MasteryTracks tracks={masteryTracks} />
+          <VariantLab variants={challengeVariants} />
           <div className="grid gap-4 md:grid-cols-2">
             {chapters.map((chapter) => {
               const chapterLevels = levels.filter((level) => level.chapter === chapter);
@@ -385,6 +397,98 @@ export function HomeDashboard() {
   );
 }
 
+function VariantLab({ variants }: { variants: GeneratedChallengeVariant[] }) {
+  const dateKey = variants[0]?.dateKey ?? "today";
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Shuffle className="h-4 w-4 text-primary" aria-hidden="true" />
+          Variant Lab
+        </CardTitle>
+        <CardDescription>
+          Generated replay routes for {dateKey}, tuned by local progress
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {variants.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Complete a mission to open generated replay routes.
+          </p>
+        ) : (
+          variants.map((variant) => (
+            <div
+              className="rounded-md border border-border p-3 transition-colors hover:bg-muted/35"
+              key={variant.id}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">{variant.title}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {variant.subtitle}
+                  </div>
+                </div>
+                <Badge variant={getVariantBadgeVariant(variant.status)}>
+                  {variant.statusLabel}
+                </Badge>
+              </div>
+
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                {variant.brief}
+              </p>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {variant.tags.slice(0, 4).map((tag) => (
+                  <Badge key={tag} variant="outline">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+
+              <div className="mt-3 rounded-md bg-muted/45 px-3 py-2 text-xs leading-5 text-muted-foreground">
+                <span className="font-medium text-foreground">{variant.directive}</span>
+                <span className="mx-2 text-border">|</span>
+                {variant.constraintsText}
+              </div>
+
+              <div className="mt-3 rounded-md border border-border bg-background px-3 py-2 text-xs leading-5 text-muted-foreground">
+                {variant.rewardFocus}
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs text-muted-foreground">
+                  {variant.sourceInspiration}
+                </span>
+                <Button
+                  asChild
+                  size="sm"
+                  variant={variant.status === "secured" ? "outline" : "default"}
+                >
+                  <Link href={variant.ctaHref}>
+                    {variant.ctaLabel}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          ))
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function getVariantBadgeVariant(status: GeneratedChallengeVariantStatus) {
+  if (status === "secured") {
+    return "success";
+  }
+  if (status === "open") {
+    return "secondary";
+  }
+  return "outline";
+}
+
 function OfficeUpgrades({
   upgrades,
   onPurchase,
@@ -500,7 +604,9 @@ function MasteryTracks({ tracks }: { tracks: MasteryTrackSummary[] }) {
           <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
           Mastery Tracks
         </CardTitle>
-        <CardDescription>Skill licenses unlocked through stronger replays</CardDescription>
+        <CardDescription>
+          Skill licenses unlocked through stronger replays
+        </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 lg:grid-cols-2">
         {tracks.map((track) => (
