@@ -5,7 +5,13 @@ import CodeMirror from "@uiw/react-codemirror";
 import { sql } from "@codemirror/lang-sql";
 import { Loader2, Play, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import type { SqlRunResult } from "@/lib/game/types";
 
 interface SqlConsoleProps {
@@ -19,22 +25,39 @@ export function SqlConsole({ value, seedSql, onChange, onSubmit }: SqlConsolePro
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<SqlRunResult>();
   const workerRef = useRef<Worker | null>(null);
+  const onSubmitRef = useRef(onSubmit);
   const pendingRef = useRef<Map<string, { startedAt: number }>>(new Map());
   const extensions = useMemo(() => [sql()], []);
 
   useEffect(() => {
-    workerRef.current = new Worker(new URL("../../workers/sql.worker.ts", import.meta.url));
+    onSubmitRef.current = onSubmit;
+  }, [onSubmit]);
+
+  useEffect(() => {
+    workerRef.current = new Worker(
+      new URL("../../workers/sql.worker.ts", import.meta.url),
+    );
     const worker = workerRef.current;
-    worker.onmessage = (event: MessageEvent<{ requestId: string; result: SqlRunResult }>) => {
+    worker.onmessage = (
+      event: MessageEvent<{ requestId: string; result: SqlRunResult }>,
+    ) => {
       const pending = pendingRef.current.get(event.data.requestId);
       pendingRef.current.delete(event.data.requestId);
       const elapsedMs = pending ? performance.now() - pending.startedAt : 0;
       setResult(event.data.result);
       setRunning(false);
-      onSubmit(event.data.result, elapsedMs);
+      onSubmitRef.current(event.data.result, elapsedMs);
+    };
+    worker.onerror = () => {
+      pendingRef.current.clear();
+      setRunning(false);
+    };
+    worker.onmessageerror = () => {
+      pendingRef.current.clear();
+      setRunning(false);
     };
     return () => worker.terminate();
-  }, [onSubmit]);
+  }, []);
 
   function run() {
     if (!workerRef.current || running) {
@@ -52,7 +75,9 @@ export function SqlConsole({ value, seedSql, onChange, onSubmit }: SqlConsolePro
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle>SQL Console</CardTitle>
-            <CardDescription>Runs against a fresh SQLite snapshot per attempt</CardDescription>
+            <CardDescription>
+              Runs against a fresh SQLite snapshot per attempt
+            </CardDescription>
           </div>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={run} disabled={running}>
@@ -125,7 +150,10 @@ function ResultTable({ result }: { result?: SqlRunResult }) {
           <tbody>
             {result.rows.length === 0 ? (
               <tr>
-                <td className="px-3 py-4 text-muted-foreground" colSpan={Math.max(1, result.columns.length)}>
+                <td
+                  className="px-3 py-4 text-muted-foreground"
+                  colSpan={Math.max(1, result.columns.length)}
+                >
                   No rows returned.
                 </td>
               </tr>
@@ -147,7 +175,9 @@ function ResultTable({ result }: { result?: SqlRunResult }) {
         <div className="rounded-md border border-border bg-muted/60 p-3 text-xs text-muted-foreground">
           <div className="mb-1 font-medium text-foreground">Query Plan</div>
           {result.plan.map((line) => (
-            <div key={line} className="font-mono">{line}</div>
+            <div key={line} className="font-mono">
+              {line}
+            </div>
           ))}
         </div>
       )}

@@ -1,8 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function submitReadyMission(page: Page) {
+  const submit = page.getByRole("button", { name: /submit/i });
+  await expect(submit).toBeEnabled({ timeout: 20_000 });
+  await submit.click();
+  await expect(page.getByRole("dialog")).toContainText("Mission Complete", {
+    timeout: 20_000,
+  });
+}
 
 test("first-run dashboard opens the current mission", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /command the data floor/i })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /command the data floor/i }),
+  ).toBeVisible();
   await page.getByRole("link", { name: /continue mission/i }).click();
   await expect(page.getByRole("heading", { name: "Catalog Scout" })).toBeVisible();
 });
@@ -10,10 +21,7 @@ test("first-run dashboard opens the current mission", async ({ page }) => {
 test("complete the first three SQL levels with starter answers", async ({ page }) => {
   for (const levelId of ["level-001", "level-002", "level-003"]) {
     await page.goto(`/play/${levelId}`);
-    await page.getByRole("button", { name: /submit/i }).click();
-    await expect(page.getByRole("dialog")).toContainText("Mission Complete", {
-      timeout: 20_000,
-    });
+    await submitReadyMission(page);
   }
 });
 
@@ -36,10 +44,7 @@ test("complete an early schema mission", async ({ page }) => {
 
 test("complete an index mission with starter SQL", async ({ page }) => {
   await page.goto("/play/level-014");
-  await page.getByRole("button", { name: /submit/i }).click();
-  await expect(page.getByRole("dialog")).toContainText("Mission Complete", {
-    timeout: 20_000,
-  });
+  await submitReadyMission(page);
 });
 
 test("offline fallback route renders", async ({ page }) => {
