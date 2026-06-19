@@ -30,6 +30,7 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - `src/lib/game/scoring.ts`: SQL, schema, index grading and scoring.
 - `src/lib/game/schema.ts`: ERD helpers, DDL generation, schema rubric support.
 - `src/lib/game/sql.ts`: sql.js runner used by tests and browser logic.
+- `src/lib/game/variants.ts`: deterministic local Variant Lab generator that selects side contracts, frames them with generated replay narratives, and derives locked/open/secured CTA state from local progress.
 
 ## Client Runtime
 
@@ -60,3 +61,4 @@ DB Tycoon is a single Next.js App Router PWA. All gameplay runs in the browser. 
 - Hidden district signals are derived from completed levels, gold runs, mastered side contracts, and purchased office upgrades; they do not add persistence and can link back into side-contract replay routes.
 - Mastery tracks and incident rotations are derived from local attempts, scores, and completed levels; they add retention goals without introducing accounts, remote clocks, or server persistence.
 - Office upgrade purchases spend local credits and insight shards through a guarded client-state action; old saves normalize missing upgrade ids to an empty list.
+- Variant Lab challenges are generated from local date, completed levels, scores, attempts, and existing side-contract definitions; they reuse `/play/[levelId]?contract=...` for playable variants and base mission links for locked variants.
