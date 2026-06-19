@@ -3,9 +3,11 @@ import {
   buildRewardBadges,
   buildScoreBreakdown,
   calculateMissionRewards,
+  applyProgressionLedgerEntry,
+  createProgressionLedgerEntry,
   getGradeTier,
 } from "./progression";
-import type { GradeResult } from "./types";
+import type { GradeResult, PlayerProgression } from "./types";
 
 const passingGrade: GradeResult = {
   passed: true,
@@ -84,7 +86,8 @@ describe("game progression helpers", () => {
     expect(firstClear.credits).toBe(145);
     expect(firstClear.reputation).toBe(62);
     expect(firstClear.badges.map((badge) => badge.id)).toContain("first-clear");
-    expect(replayImprovement.credits).toBe(115);
+    expect(replayImprovement.credits).toBe(20);
+    expect(replayImprovement.reputation).toBe(10);
     expect(replayImprovement.badges.map((badge) => badge.id)).not.toContain(
       "first-clear",
     );
@@ -98,5 +101,54 @@ describe("game progression helpers", () => {
         isFirstCompletion: false,
       }).map((badge) => badge.id),
     ).toEqual(["gold-operator", "no-hint", "rapid-dispatch"]);
+  });
+
+  it("creates idempotent progression ledger events", () => {
+    const progression: PlayerProgression = {
+      credits: 0,
+      reputation: 0,
+      insightShards: 0,
+      earnedBadges: {},
+      rewardLedger: [],
+    };
+    const event = createProgressionLedgerEntry({
+      levelId: "level-001",
+      attemptId: "attempt-001",
+      grade: passingGrade,
+      context: {
+        hintsUsed: 0,
+        elapsedMs: 80_000,
+        isFirstCompletion: true,
+        previousBestScore: undefined,
+      },
+      createdAt: "2026-06-19T08:00:00.000Z",
+    });
+
+    const firstApply = applyProgressionLedgerEntry(progression, event);
+    const secondApply = applyProgressionLedgerEntry(firstApply, event);
+
+    expect(event?.id).toBe("first-clear:level-001");
+    expect(firstApply.credits).toBe(145);
+    expect(firstApply.reputation).toBe(62);
+    expect(firstApply.insightShards).toBe(2);
+    expect(Object.keys(firstApply.earnedBadges)).toContain("level-001:first-clear");
+    expect(secondApply).toEqual(firstApply);
+  });
+
+  it("skips ledger events when a replay does not improve best score", () => {
+    expect(
+      createProgressionLedgerEntry({
+        levelId: "level-001",
+        attemptId: "attempt-002",
+        grade: passingGrade,
+        context: {
+          hintsUsed: 0,
+          elapsedMs: 80_000,
+          isFirstCompletion: false,
+          previousBestScore: 94,
+        },
+        createdAt: "2026-06-19T08:05:00.000Z",
+      }),
+    ).toBeUndefined();
   });
 });

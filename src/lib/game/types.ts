@@ -37,7 +37,11 @@ export interface SchemaRequirement {
   requiredTables?: string[];
   requiredColumns?: Array<{ table: string; column: string; type?: SchemaColumn["type"] }>;
   requiredPrimaryKeys?: Array<{ table: string; column: string }>;
-  requiredForeignKeys?: Array<{ table: string; column: string; references: SchemaReference }>;
+  requiredForeignKeys?: Array<{
+    table: string;
+    column: string;
+    references: SchemaReference;
+  }>;
   disallowRepeatingGroups?: boolean;
 }
 
@@ -119,6 +123,37 @@ export interface AttemptRecord {
   elapsedMs: number;
 }
 
+export interface EarnedBadgeRecord {
+  id: string;
+  badgeId: string;
+  label: string;
+  description: string;
+  levelId: string;
+  earnedAt: string;
+  sourceEventId: string;
+}
+
+export interface ProgressionLedgerEntry {
+  id: string;
+  levelId: string;
+  attemptId: string;
+  reason: "first-clear" | "score-improvement";
+  score: number;
+  credits: number;
+  reputation: number;
+  insightShards: number;
+  badges: EarnedBadgeRecord[];
+  createdAt: string;
+}
+
+export interface PlayerProgression {
+  credits: number;
+  reputation: number;
+  insightShards: number;
+  earnedBadges: Record<string, EarnedBadgeRecord>;
+  rewardLedger: ProgressionLedgerEntry[];
+}
+
 export interface SettingsState {
   theme: "system" | "light" | "dark";
   reducedMotion: boolean;
@@ -130,6 +165,7 @@ export interface GameSave {
   unlockedLevels: string[];
   completedLevelIds: string[];
   scores: Record<string, number>;
+  progression: PlayerProgression;
   attempts: AttemptRecord[];
   currentWorkspace?: {
     levelId: string;

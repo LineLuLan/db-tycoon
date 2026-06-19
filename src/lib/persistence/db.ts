@@ -1,5 +1,10 @@
 import Dexie, { type Table } from "dexie";
-import type { AttemptRecord, GameSave, SettingsState } from "@/lib/game/types";
+import type {
+  AttemptRecord,
+  GameSave,
+  PlayerProgression,
+  SettingsState,
+} from "@/lib/game/types";
 
 export interface SnapshotRecord {
   id: string;
@@ -43,20 +48,30 @@ export function createDefaultSettings(): SettingsState {
   };
 }
 
+export function createDefaultProgression(): PlayerProgression {
+  return {
+    credits: 0,
+    reputation: 0,
+    insightShards: 0,
+    earnedBadges: {},
+    rewardLedger: [],
+  };
+}
+
 export function createDefaultSave(): GameSave {
   return {
     profileId: PROFILE_ID,
     unlockedLevels: ["level-001"],
     completedLevelIds: [],
     scores: {},
+    progression: createDefaultProgression(),
     attempts: [],
     settings: createDefaultSettings(),
     updatedAt: new Date().toISOString(),
   };
 }
 
-export const db =
-  typeof window === "undefined" ? undefined : new DbTycoonDatabase();
+export const db = typeof window === "undefined" ? undefined : new DbTycoonDatabase();
 
 export async function loadSave() {
   if (!db) {
@@ -67,7 +82,7 @@ export async function loadSave() {
   if (existing) {
     const attempts = await db.attempts.where("levelId").aboveOrEqual("").toArray();
     return {
-      ...existing,
+      ...normalizeSave(existing),
       attempts: attempts.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     };
   }
@@ -76,6 +91,23 @@ export async function loadSave() {
   await db.progress.put(fresh);
   await db.settings.put({ profileId: PROFILE_ID, ...fresh.settings });
   return fresh;
+}
+
+function normalizeSave(save: GameSave): GameSave {
+  const defaultProgression = createDefaultProgression();
+  return {
+    ...save,
+    settings: {
+      ...createDefaultSettings(),
+      ...save.settings,
+    },
+    progression: {
+      ...defaultProgression,
+      ...save.progression,
+      earnedBadges: save.progression?.earnedBadges ?? defaultProgression.earnedBadges,
+      rewardLedger: save.progression?.rewardLedger ?? defaultProgression.rewardLedger,
+    },
+  };
 }
 
 export async function persistSave(save: GameSave) {
@@ -99,12 +131,19 @@ export async function resetLocalData() {
   if (!db) {
     return createDefaultSave();
   }
-  await db.transaction("rw", db.progress, db.attempts, db.settings, db.snapshots, async () => {
-    await db.progress.clear();
-    await db.attempts.clear();
-    await db.settings.clear();
-    await db.snapshots.clear();
-  });
+  await db.transaction(
+    "rw",
+    db.progress,
+    db.attempts,
+    db.settings,
+    db.snapshots,
+    async () => {
+      await db.progress.clear();
+      await db.attempts.clear();
+      await db.settings.clear();
+      await db.snapshots.clear();
+    },
+  );
   const fresh = createDefaultSave();
   await persistSave(fresh);
   return fresh;

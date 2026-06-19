@@ -1,4 +1,9 @@
-import type { GradeResult } from "./types";
+import type {
+  EarnedBadgeRecord,
+  GradeResult,
+  PlayerProgression,
+  ProgressionLedgerEntry,
+} from "./types";
 
 export type GradeTier = "retry" | "bronze" | "silver" | "gold" | "platinum";
 
@@ -30,6 +35,14 @@ export interface MissionRewardContext {
   elapsedMs: number;
   isFirstCompletion: boolean;
   previousBestScore?: number;
+}
+
+export interface MissionRewardLedgerInput {
+  levelId: string;
+  attemptId: string;
+  grade: GradeResult;
+  context: MissionRewardContext;
+  createdAt: string;
 }
 
 const tierMeta: Record<GradeTier, { label: string; description: string }> = {
@@ -149,19 +162,99 @@ export function calculateMissionRewards(
     platinum: 160,
   };
   const firstCompletionBonus = context.isFirstCompletion ? 35 : 0;
-  const improvementBonus =
-    context.previousBestScore === undefined || grade.score <= context.previousBestScore
-      ? 0
-      : Math.min(30, grade.score - context.previousBestScore);
+  const previousBestScore = context.previousBestScore;
+  const improvedBestScore =
+    previousBestScore !== undefined && grade.score > previousBestScore;
+  const improvementBonus = improvedBestScore
+    ? Math.min(30, (grade.score - previousBestScore) * 4)
+    : 0;
   const badges = buildRewardBadges(grade, context);
 
   return {
-    credits: tierCredits[tier] + firstCompletionBonus + improvementBonus,
-    reputation:
-      Math.max(10, Math.round(grade.score / 2)) + (context.isFirstCompletion ? 15 : 0),
+    credits: context.isFirstCompletion
+      ? tierCredits[tier] + firstCompletionBonus
+      : improvementBonus,
+    reputation: context.isFirstCompletion
+      ? Math.max(10, Math.round(grade.score / 2)) + 15
+      : Math.max(0, Math.round(improvementBonus / 2)),
     insightShards:
-      tier === "platinum" ? 3 : tier === "gold" ? 2 : tier === "silver" ? 1 : 0,
+      context.isFirstCompletion && tier === "platinum"
+        ? 3
+        : context.isFirstCompletion && tier === "gold"
+          ? 2
+          : context.isFirstCompletion && tier === "silver"
+            ? 1
+            : 0,
     badges,
+  };
+}
+
+export function createProgressionLedgerEntry(
+  input: MissionRewardLedgerInput,
+): ProgressionLedgerEntry | undefined {
+  const rewards = calculateMissionRewards(input.grade, input.context);
+  const reason = input.context.isFirstCompletion
+    ? "first-clear"
+    : input.context.previousBestScore !== undefined &&
+        input.grade.score > input.context.previousBestScore
+      ? "score-improvement"
+      : undefined;
+
+  if (
+    !input.grade.passed ||
+    !reason ||
+    rewards.credits + rewards.reputation + rewards.insightShards === 0
+  ) {
+    return undefined;
+  }
+
+  const id =
+    reason === "first-clear"
+      ? `first-clear:${input.levelId}`
+      : `score-improvement:${input.levelId}:${input.grade.score}`;
+  const badges: EarnedBadgeRecord[] = rewards.badges.map((badge) => ({
+    id: `${input.levelId}:${badge.id}`,
+    badgeId: badge.id,
+    label: badge.label,
+    description: badge.description,
+    levelId: input.levelId,
+    earnedAt: input.createdAt,
+    sourceEventId: id,
+  }));
+
+  return {
+    id,
+    levelId: input.levelId,
+    attemptId: input.attemptId,
+    reason,
+    score: input.grade.score,
+    credits: rewards.credits,
+    reputation: rewards.reputation,
+    insightShards: rewards.insightShards,
+    badges,
+    createdAt: input.createdAt,
+  };
+}
+
+export function applyProgressionLedgerEntry(
+  progression: PlayerProgression,
+  entry?: ProgressionLedgerEntry,
+): PlayerProgression {
+  if (!entry || progression.rewardLedger.some((event) => event.id === entry.id)) {
+    return progression;
+  }
+
+  const earnedBadges = { ...progression.earnedBadges };
+  for (const badge of entry.badges) {
+    earnedBadges[badge.id] ??= badge;
+  }
+
+  return {
+    credits: progression.credits + entry.credits,
+    reputation: progression.reputation + entry.reputation,
+    insightShards: progression.insightShards + entry.insightShards,
+    earnedBadges,
+    rewardLedger: [...progression.rewardLedger, entry],
   };
 }
 
